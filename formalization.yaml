@@ -1,0 +1,189 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Certified lower bounds for mixed van der Waerden numbers W(3, k) (46 <= k <= 50) and structural obstructions"
+  description: >-
+    Kernel-verified Lean 4.36.0 proofs (decide +kernel, zero sorry, zero native_decide,
+    standard axioms only) establishing five first-ever published lower bounds on the
+    two-colour mixed van der Waerden numbers W(3, k) = w(2; 3, k) (OEIS A007783;
+    A171081 merged as duplicate on 2026-12-21): W(3, 46) > 1683 (>= 1684, |R|=108),
+    W(3, 47) > 1725 (>= 1726, |R|=112), W(3, 48) > 1761 (>= 1762, |R|=118),
+    W(3, 49) > 1801 (>= 1802, |R|=120), and W(3, 50) > 1843 (>= 1844, |R|=120),
+    bridged to the canonical Green14.W definition from google-deepmind/formal-conjectures
+    via Mathlib's Hales-Jewett theorem. The repository also includes four Stage-2 audited,
+    kernel-verified structural and convex-relaxation barrier theory modules in VdWTheory/
+    (53 public theorems: Dirichlet-hitting spectral gap T3, universal twisted fiber-product
+    3-AP-freeness T4-2a, Level-1 Lasserre Bernoulli PSD barrier and exact SA2 diagonal
+    violation T2, and closed-form TRUE SA2 / SA2+PSD barrier T2-EXT).
+  authors:
+    - name: "Helton091"
+      github: "Helton091"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - name: "Helton091"
+      github: "Helton091"
+
+classification:
+  arxiv: ["math.CO", "math.NT"]
+  msc2020: ["05D10", "11B25"]
+
+sources:
+  # Strict XOR original-result contract: type: original-proof MUST use relationship: other,
+  # and every additional source MUST use relationship: background or other.
+  - title: "First certified lower bounds W(3, 46) > 1683 through W(3, 50) > 1843 and structural obstruction theorems for mixed van der Waerden numbers"
+    authors:
+      - "Helton091"
+    type: "original-proof"
+    relationship: "other"
+    note: >-
+      First presented in this repository (and archived at the corresponding Zenodo
+      release of this same repository). Literature audit conducted on 2026-12-26 across
+      OEIS A007783 (and merged duplicate A171081), the Palomar Registry API
+      (PALOMAR-2026-12-06-000048, PALOMAR-2026-12-15-000006, PALOMAR-2026-12-18-000041),
+      Zenodo records 21943191, 25171800, and 25447538, the TACAS 2024 TaSSAT solve logs
+      (solimul/TACAS-24-solve_details), google-deepmind/formal-conjectures
+      (FormalConjectures/GreensOpenProblems/14.lean), and arXiv math.CO found prior
+      published lower bounds only up to k = 45 (W(3, 45) > 1649, Roland, Dec 21, 2026)
+      and no published lower bounds for 46 <= k <= 50.
+  - title: "On the van der Waerden numbers w(2; 3, t)"
+    authors:
+      - "Tanbir Ahmed"
+      - "Oliver Kullmann"
+      - "Hunter Snevily"
+    id: "https://arxiv.org/abs/1102.5433"
+    type: "paper"
+    location: "Discrete Applied Mathematics 174 (2014), 27-51"
+    relationship: "background"
+  - title: "TaSSAT: Transfer and Share SAT"
+    authors:
+      - "Md Solimul Chowdhury"
+      - "Cayden R. Codel"
+      - "Marijn J. H. Heule"
+    id: "https://doi.org/10.1007/978-3-031-57246-3_3"
+    type: "paper"
+    location: "TACAS 2024"
+    relationship: "background"
+  - title: "New Van der Waerden Lower Bounds w(2; 3, t) for t = 40..45 (Lean 4 Certificates)"
+    authors:
+      - "Rodrigue Roland"
+    id: "https://doi.org/10.5281/zenodo.25447538"
+    type: "other"
+    location: "Zenodo (December 21, 2026)"
+    relationship: "background"
+    note: "Prior published frontier through k = 45 (W(3, 45) > 1649)."
+  - title: "OEIS Sequence A007783: Mixed Van der Waerden numbers w(n, 3; 2)"
+    id: "https://oeis.org/A007783"
+    type: "other"
+    location: "https://oeis.org/A007783"
+    relationship: "background"
+    note: "A171081 was merged as a duplicate of A007783 on 2026-12-21."
+  - title: "100 Open Problems (Problem 14)"
+    authors:
+      - "Ben Green"
+    id: "https://people.maths.ox.ac.uk/greenbj/papers/open-problems.pdf#problem.14"
+    type: "other"
+    location: "Problem 14"
+    relationship: "background"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/GreensOpenProblems/14.lean"
+    relationship: "adapts"
+    note: >-
+      The definitions of Set.IsAPOfLengthWith, Set.IsAPOfLength,
+      Green14.mixedMonoAPGuaranteeSet, and Green14.W in Challenge.lean match
+      this Apache-2.0 statement file and FormalConjecturesForMathlib/Combinatorics/AP/Basic.lean.
+  - id: "PALOMAR-2026-12-18-000041"
+    relationship: "builds-on"
+    note: >-
+      Extends the Green14 lower-bound formalization and Hales-Jewett + shifted-bitmask
+      decide +kernel certificate architecture (adapted from Dominic Dabish / @Deldor14,
+      Kevin Buehler PALOMAR-2026-12-06-000048, and Rodrigue Roland PALOMAR-2026-12-18-000041)
+      to 46 <= k <= 50.
+  - id: "PALOMAR-2026-12-06-000048"
+    relationship: "builds-on"
+    note: "Earlier Green14 kernel-verified lower bound (W(3, 33) > 1083) establishing the Hales-Jewett bridge pattern."
+  - id: "PALOMAR-2026-12-15-000006"
+    relationship: "other"
+    note: "Related Lean 4.36.0 Green14 Palomar entry ruling out W(3, 29) = 868 on mathlib4 fc4f59e5."
+  - id: "https://github.com/rodrigueroland/vdw-w2-3-40-to-42-lean4"
+    relationship: "other"
+    note: "Standalone Lean 4 kernel certificates for 40 <= k <= 45 (not registered on Palomar as of 2026-12-26)."
+
+status:
+  scope: >-
+    For comparator.json, proves Green14.W 3 46 > 1683, Green14.W 3 47 > 1725,
+    Green14.W 3 48 > 1761, Green14.W 3 49 > 1801, and Green14.W 3 50 > 1843 under
+    the canonical Green14.W definition using explicit bit-encoded witnesses verified
+    by Lean 4.36.0 decide +kernel and bridged via Mathlib's Hales-Jewett theorem.
+    No upper bounds or exact values for k >= 46 are claimed.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Google Gemini (Antigravity)"]
+      framework: "Antigravity multi-agent research workflow"
+      tool_setup: >-
+        Custom CUDA warp-parallel weighted local-search and tunneling solver (NVIDIA RTX 5090)
+        for witness discovery, independent zero-dependency Python 3 direct & bitmask verifier,
+        and Lean 4.36.0 + Mathlib (fc4f59e577feb1a4956671bc04ac18aaaf8cd842) kernel certification
+        (decide +kernel, zero native_decide).
+      cost:
+        hardware: "Local workstation (NVIDIA RTX 5090 + multi-core CPU)"
+      prompting_notes: "Human-directed research campaign with multi-agent witness search, independent verification, and Lean 4 formalization."
+  notes: >-
+    Witness discovery and Lean 4 formalization were conducted under human direction
+    with AI agent assistance; every formal theorem is checked unconditionally by the
+    Lean 4.36.0 kernel using only the three standard axioms.
+
+fidelity:
+  divergences: "none known"
+
+review:
+  status: "agent-reviewed"
+  notes: >-
+    All five witnesses were independently verified (0 Red 3-APs, 0 Blue k-APs) by a
+    zero-dependency Python 3 checker cross-matched against the Lean hex constants and
+    SHA-256 digests, compiled in Lean 4.36.0 with zero sorry and zero native_decide,
+    and audited via #print axioms across all top-level theorems. The four VdWTheory
+    modules (53 public theorems) passed Stage-2 non-author natural-language to Lean 4
+    faithfulness audit.
+
+alignment:
+  namespace: "Green14"
+  statements:
+    - source: "W(3, 46) > 1683 (W(3, 46) >= 1684)"
+      lean: "Green14.W_3_46_gt_1683"
+      module: "Challenge"
+      status: "proved"
+      note: "Exact statement matching Green14.W; witness |R| = 108."
+    - source: "W(3, 47) > 1725 (W(3, 47) >= 1726)"
+      lean: "Green14.W_3_47_gt_1725"
+      module: "Challenge"
+      status: "proved"
+      note: "Exact statement matching Green14.W; witness |R| = 112."
+    - source: "W(3, 48) > 1761 (W(3, 48) >= 1762)"
+      lean: "Green14.W_3_48_gt_1761"
+      module: "Challenge"
+      status: "proved"
+      note: "Exact statement matching Green14.W; witness |R| = 118."
+    - source: "W(3, 49) > 1801 (W(3, 49) >= 1802)"
+      lean: "Green14.W_3_49_gt_1801"
+      module: "Challenge"
+      status: "proved"
+      note: "Exact statement matching Green14.W; witness |R| = 120."
+    - source: "W(3, 50) > 1843 (W(3, 50) >= 1844)"
+      lean: "Green14.W_3_50_gt_1843"
+      module: "Challenge"
+      status: "proved"
+      note: "Exact statement matching Green14.W; witness |R| = 120."
+
+acknowledgements: >-
+  Definitions in Challenge.lean and VdWLowerBounds/Definitions.lean follow
+  google-deepmind/formal-conjectures (Apache-2.0); the Hales-Jewett nonemptiness bridge
+  follows the Apache-2.0 Green14 formalization pattern by Dominic Dabish (@Deldor14),
+  Kevin Buehler (PALOMAR-2026-12-06-000048), and Rodrigue Roland (PALOMAR-2026-12-18-000041);
+  Lean 4 and Mathlib4 communities.

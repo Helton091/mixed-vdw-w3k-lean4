@@ -1,0 +1,42 @@
+{
+  "title": "Certified Lower Bounds W(3, 46..50) and Structural Obstruction Theorems for Mixed van der Waerden Numbers (Lean 4.36.0)",
+  "description": "Formally verified Lean 4.36.0 certificates (decide +kernel, zero sorry, zero native_decide, standard axioms only) establishing five first-ever lower bounds on the two-colour mixed van der Waerden numbers W(3, k) = w(2; 3, k) (OEIS A007783): W(3, 46) >= 1684 (> 1683, |R|=108), W(3, 47) >= 1726 (> 1725, |R|=112), W(3, 48) >= 1762 (> 1761, |R|=118), W(3, 49) >= 1802 (> 1801, |R|=120), and W(3, 50) >= 1844 (> 1843, |R|=120), bridged to the canonical Green14.W definition from google-deepmind/formal-conjectures via Mathlib's Hales-Jewett theorem. Also includes four Stage-2 audited structural and barrier theory modules (53 public theorems: T2, T2-EXT, T3, T4-2a), standalone zero-Mathlib Lean 4 kernel certificates, raw witness colourings with SHA-256 checksums, and a zero-dependency Python 3 verifier.",
+  "upload_type": "software",
+  "access_right": "open",
+  "license": "apache-2.0",
+  "creators": [
+    {
+      "name": "Helton091"
+    }
+  ],
+  "keywords": [
+    "van der Waerden numbers",
+    "mixed van der Waerden numbers",
+    "Ramsey theory",
+    "additive combinatorics",
+    "Lean 4",
+    "formal verification",
+    "Palomar Registry",
+    "OEIS A007783"
+  ],
+  "related_identifiers": [
+    {
+      "scheme": "doi",
+      "identifier": "10.5281/zenodo.25447538",
+      "relation": "cites",
+      "resource_type": "software"
+    },
+    {
+      "scheme": "doi",
+      "identifier": "10.5281/zenodo.25171800",
+      "relation": "cites",
+      "resource_type": "publication-preprint"
+    },
+    {
+      "scheme": "url",
+      "identifier": "https://oeis.org/A007783",
+      "relation": "references",
+      "resource_type": "other"
+    }
+  ]
+}

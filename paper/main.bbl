@@ -1,0 +1,148 @@
+\providecommand{\bysame}{\leavevmode\hbox to3em{\hrulefill}\thinspace}
+\providecommand{\MR}{\relax\ifhmode\unskip\space\fi MR }
+% \MRhref is called by the amsart/book/proc definition of \MR.
+\providecommand{\MRhref}[2]{%
+  \href{http://www.ams.org/mathscinet-getitem?mr=#1}{#2}
+}
+\providecommand{\href}[2]{#2}
+\begin{thebibliography}{10}
+
+\bibitem{AKS2014}
+Tanbir Ahmed, Oliver Kullmann, and Hunter Snevily, \emph{On the van der
+  {W}aerden numbers $w(2; 3, t)$}, Discrete Applied Mathematics \textbf{174}
+  (2014), 27--51, arXiv:1102.5433.
+
+\bibitem{AndersCodelHeule2026}
+Markus Anders, Cayden Codel, and Marijn J.~H. Heule, \emph{Simplify, order,
+  break, repeat}, Proceedings of the 29th International Conference on Theory
+  and Applications of Satisfiability Testing (SAT 2026), 2026.
+
+\bibitem{Behrend1946}
+Felix~A. Behrend, \emph{On sets of integers which contain no three terms in
+  arithmetical progression}, Proceedings of the National Academy of Sciences of
+  the United States of America \textbf{32} (1946), no.~12, 331--332.
+
+\bibitem{BloomSisask2023}
+Thomas~F. Bloom and Olof Sisask, \emph{An improvement to the {K}elley--{M}eka
+  bounds on three-term arithmetic progressions}, 2023, arXiv:2309.02353.
+
+\bibitem{BLR2008}
+Tom Brown, Bruce~M. Landman, and Aaron Robertson, \emph{Bounds on some van der
+  {W}aerden numbers}, Journal of Combinatorial Theory, Series A \textbf{115}
+  (2008), no.~7, 1304--1309.
+
+\bibitem{Buehler2026}
+Kevin Buehler, \emph{$w(3, 33) > 1083$: a {L}ean certificate for a van der
+  {W}aerden lower bound}, Palomar Registry, entry
+  \texttt{PALOMAR-2026-12-06-000048}, December 2026.
+
+\bibitem{CamposFoxSchildkraut2026}
+Marcelo Campos, Jacob Fox, and Carl Schildkraut, \emph{A new lower bound for
+  two-color van der {W}aerden numbers}, 2026, arXiv:2608.20824.
+
+\bibitem{Cao2026}
+Haitao Cao, \emph{An improved lower bound for the van der {W}aerden number
+  $w(3, k)$}, 2026, arXiv:2609.31798.
+
+\bibitem{CCH2023}
+Md~Solimul Chowdhury, Cayden~R. Codel, and Marijn J.~H. Heule, \emph{A linear
+  weight transfer rule for local search}, NASA Formal Methods (NFM 2023),
+  Lecture Notes in Computer Science, Springer, 2023, arXiv:2303.14894.
+
+\bibitem{TaSSAT2024}
+\bysame, \emph{{TaSSAT} / {PaSSAT}: {TACAS} 2024 solve details for mixed van
+  der {W}aerden numbers $w(2; 3, t)$},
+  \url{https://github.com/solimul/TACAS-24-solve_details}, 2024.
+
+\bibitem{Green2022}
+Ben Green, \emph{New lower bounds for van der {W}aerden numbers}, Forum of
+  Mathematics, Pi \textbf{10} (2022), Paper No.~e18, 51.
+
+\bibitem{GreenOpenProblems2024}
+\bysame, \emph{100 open problems}, Problem 14,
+  \url{https://people.maths.ox.ac.uk/greenbj/papers/open-problems.pdf}, 2024.
+
+\bibitem{Hunter2022}
+Zach Hunter, \emph{Improved lower bounds for van der {W}aerden numbers},
+  Combinatorica \textbf{42} (2022), no.~Suppl. 2, 1231--1252.
+
+\bibitem{KelleyMeka2023}
+Zander Kelley and Raghu Meka, \emph{Strong bounds for $3$-progressions}, 2023
+  IEEE 64th Annual Symposium on Foundations of Computer Science (FOCS), IEEE,
+  2023, arXiv:2302.05537, pp.~933--973.
+
+\bibitem{Kouril2015}
+Michal Kouril, \emph{Leveraging {FPGA} clusters for {SAT} computations},
+  Parallel Computing: On the Road to Exascale, 2015, pp.~525--532.
+
+\bibitem{Lasserre2001}
+Jean~B. Lasserre, \emph{Global optimization with polynomials and the problem of
+  moments}, SIAM Journal on Optimization \textbf{11} (2001), no.~3, 796--817.
+
+\bibitem{LiShu2010}
+Yusheng Li and Jinlong Shu, \emph{A lower bound for off-diagonal van der
+  {W}aerden numbers}, Advances in Applied Mathematics \textbf{44} (2010),
+  no.~3, 243--247.
+
+\bibitem{MelQiao2026}
+MelQiao, \emph{A colouring ruling out $w(3, 29) = 868$}, Palomar Registry,
+  entry \texttt{PALOMAR-2026-12-15-000006}, December 2026.
+
+\bibitem{Nahmias2026}
+Eitan Nahmias, \emph{Formal determination of $w(3, 21) = 416$ via two-level
+  cube-and-conquer and {LRAT} verification}, Zenodo,
+  \url{https://doi.org/10.5281/zenodo.23776306}, October 2026.
+
+\bibitem{OEIS_A003002}
+{OEIS Foundation Inc.}, \emph{Maximum size of a subset of $\{1,\dots,n\}$
+  containing no $3$-term arithmetic progression, {S}equence {A003002}},
+  \url{https://oeis.org/A003002}, 2026.
+
+\bibitem{OEIS_A007783}
+\bysame, \emph{Mixed van der {W}aerden numbers $w(n, 3; 2)$, {S}equence
+  {A007783} (and archived duplicate {A171081})},
+  \url{https://oeis.org/A007783}, 2026.
+
+\bibitem{Raghavan2026}
+Raghu Raghavan, \emph{Improved bounds for $3$-progressions}, 2026,
+  arXiv:2603.27045.
+
+\bibitem{ReevesHeuleBryant2026}
+Joseph~E. Reeves, Marijn J.~H. Heule, and Randal~E. Bryant, \emph{Certified
+  variable reordering in cardinality encodings}, Pragmatics of SAT (PoS 2026),
+  2026.
+
+\bibitem{Roland2026a}
+Rodrigue Roland, \emph{New exact off-diagonal values and formally verified
+  lower bounds for van der {W}aerden numbers}, Zenodo,
+  \url{https://doi.org/10.5281/zenodo.25171800}; Palomar Registry
+  \texttt{PALOMAR-2026-12-18-000041}, December 2026.
+
+\bibitem{Roland2026b}
+\bysame, \emph{New van der {W}aerden lower bounds $w(2; 3, t)$ for $40 \le t
+  \le 45$ ({L}ean~4 kernel-checked certificates)}, Zenodo,
+  \url{https://doi.org/10.5281/zenodo.25447538}, December 2026.
+
+\bibitem{RoldanPensado2026}
+Edgardo Rold{\'a}n-Pensado, Miguel Raggi, and Tania Garibay, \emph{Bounds for
+  {S}idon--{R}amsey and van der {W}aerden numbers}, 2026, arXiv:2611.41715.
+
+\bibitem{Roth1953}
+Klaus~Friedrich Roth, \emph{On certain sets of integers}, Journal of the London
+  Mathematical Society \textbf{28} (1953), 104--109.
+
+\bibitem{Schoen2020}
+Tomasz Schoen, \emph{A subexponential upper bound for van der {W}aerden numbers
+  {$W(3, k)$}}, 2020, arXiv:2006.02877.
+
+\bibitem{SheraliAdams1990}
+Hanif~D. Sherali and Warren~P. Adams, \emph{A hierarchy of relaxations between
+  the continuous and convex hull representations for zero-one programming
+  problems}, SIAM Journal on Discrete Mathematics \textbf{3} (1990), no.~3,
+  411--430.
+
+\bibitem{vanDerWaerden1927}
+Bartel~Leendert van~der Waerden, \emph{Beweis einer {B}audetschen {V}ermutung},
+  Nieuw Archief voor Wiskunde \textbf{15} (1927), 212--216.
+
+\end{thebibliography}

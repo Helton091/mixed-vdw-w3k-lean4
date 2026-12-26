@@ -1,0 +1,29 @@
+name = "mixed_vdw_w3k"
+defaultTargets = ["Challenge", "Solution", "VdWLowerBounds", "VdWTheory", "Results", "Audit"]
+
+[leanOptions]
+autoImplicit = false
+relaxedAutoImplicit = false
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
+
+[[lean_lib]]
+name = "Challenge"
+
+[[lean_lib]]
+name = "Solution"
+
+[[lean_lib]]
+name = "VdWLowerBounds"
+
+[[lean_lib]]
+name = "VdWTheory"
+
+[[lean_lib]]
+name = "Results"
+
+[[lean_lib]]
+name = "Audit"

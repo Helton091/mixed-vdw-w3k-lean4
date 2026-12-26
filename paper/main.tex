@@ -1,0 +1,862 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[margin=0.90in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,multirow,tabularx}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=green!45!black,urlcolor=blue!65!black]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{conjecture}[theorem]{Conjecture}
+
+\numberwithin{equation}{section}
+\setlength{\emergencystretch}{1.5em}
+
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\1}{\mathbf{1}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\Mod}[1]{\,(\mathrm{mod}\ #1)}
+\newcommand{\AP}{\mathrm{AP}}
+\newcommand{\MIN}{\mathrm{MIN}_4}
+\newcommand{\conv}{\operatorname{conv}}
+\newcommand{\aff}{\operatorname{Aff}}
+\newcommand{\SA}{\mathrm{SA}}
+\newcommand{\LP}{\mathrm{LP}}
+\newcommand{\SDP}{\mathrm{SDP}}
+\newcommand{\Lean}{Lean}
+
+\begin{document}
+
+\title[Relaxation Barriers, Modular Structure, and Bounds for $W(3,k)$]{%
+  Relaxation Barriers, Modular Structure, and Certified Lower Bounds\\
+  for Mixed van der Waerden Numbers $W(3, k)$}
+
+% To submit under personal authorship, replace OurGoldbachProofs below
+% and add \address{...} / \email{...} as desired.
+\author{OurGoldbachProofs}
+
+\date{December 26, 2026}
+
+\subjclass[2020]{Primary 05D10, 11B25; Secondary 68T20, 68V15}
+\keywords{Mixed van der Waerden numbers, arithmetic progressions, Sherali--Adams hierarchy, Lasserre relaxation, Fourier spectral gap, twisted fiber products, SAT solving, Lean 4 formal verification}
+
+\begin{abstract}
+Let $W(3, k) = w(2; 3, k)$ denote the mixed two-color van der Waerden number: the least positive integer $N$ such that every red--blue coloring of $\{1,\dots,N\}$ contains either a red $3$-term arithmetic progression ($3$-AP) or a blue $k$-term arithmetic progression ($k$-AP). We investigate $W(3,k)$ through an integrated program combining formally verified convex-relaxation and Fourier analysis, modular combinatorics, exact SAT/CSP solving, and GPU-accelerated local search.
+
+First, we establish and formally verify in the \Lean~4.36.0 kernel (zero \texttt{sorry}, standard axioms only) four foundational theorems: (i)~the Bernoulli$(1/k)$ barrier for Level-1 Lasserre SDP and Fourier-PSD relaxations together with its exact $(k-1)/k^2$ violation by diagonal negative Level-2 Sherali--Adams ($\SA_2$) cuts; (ii)~closed-form barriers proving that even full $\SA_2$ augmented with Level-1 Lasserre PSD and all Level-1/Level-2 $r_3(L)$ packing cuts cannot raise $\min |R|$ above $\frac{N-1}{k-1}$ whenever $N \ge k^2-k+1$ and $k \ge 3$ (under exact necessary-and-sufficient packing thresholds); (iii)~a tight Dirichlet--Hitting Fourier spectral gap $|\hat{\1}_R(a/q)| \le |R| - q\lfloor N/(qk)\rfloor$ for all $q \ge 2$ and $q \nmid a$; and (iv)~a universal twisted fiber-product theorem lifting cyclically $3$-AP-free sets from $\Z/m\Z$ ($3 \nmid m$) to $\Z/(3m)\Z$. Complementarily, we exhibit an exact rational Farkas $\SA_3$ UNSAT proof for $W(3,3)=9$ and inductive $3$-AP-free hitting cuts $\tau_3(L,k)$ that shatter the $\SA_2{+}\mathrm{PSD}$ barrier on $W(3,7)=46$ and yield exact global bounds $35 \le |R| \le 248$ at $(770,27)$ and $36 \le |R| \le 267$ at $(827,28)$.
+
+Second, we analyze the unique modular geometry of $\Z/37\Z$ and close all $17{,}478{,}504$ twisted $20/111$ fiber-product sub-supports on $(N,k) \in \{(770,27),(827,28)\}$ with zero gaps, proving that every pure $\bmod\,37$ coloring must break fiber symmetry in at least one residue class. We further prove three obstruction laws eliminating strict alternative moduli in $[41,211]$, audit $146$ beyond-$\bmod\,37$ manifolds ($78$ exact UNSAT), establish a prime-implicate negative theorem for maximal bucket catalogs, and engineer exact IPASIR-UP Bucket-GAC CDCL ($>78\times$ exact SAT speedup), high-level Bucket-CSP ($1.62\times$--$3.72\times$ over \texttt{Kissat~4.0.2}), and L2-resident Blackwell GPU solvers ($373.5\,\text{Mflips/s}$).
+
+Finally, we establish and formally certify in the \Lean~4.36.0 kernel (\texttt{decide +kernel}, zero \texttt{sorry}, zero \texttt{native\_decide}) five first-ever lower bounds extending OEIS \texttt{A007783} past $k=45$: $W(3,46) \ge 1684$, $W(3,47) \ge 1726$, $W(3,48) \ge 1762$, $W(3,49) \ge 1802$, and $W(3,50) \ge 1844$, backed both by a Palomar-compatible \texttt{Green14.W} proof package and by zero-Mathlib standalone kernel certificates.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and Summary of Main Results}\label{sec:intro}
+
+For integers $k_1,\dots,k_r \ge 2$, the classical theorem of van der Waerden~\cite{vanDerWaerden1927} guarantees the existence of a least positive integer $w(r; k_1,\dots,k_r)$ such that every $r$-coloring of $\{1,\dots,N\}$ with $N \ge w(r;k_1,\dots,k_r)$ contains a monochromatic $k_i$-term arithmetic progression ($k_i$-AP) of color $i$ for some $1 \le i \le r$. This paper studies the two-color off-diagonal (mixed) family
+\[
+  W(3, k) \coloneqq w(2; 3, k),
+\]
+cataloged in OEIS \texttt{A007783} (into which duplicate \texttt{A171081} was merged on December~21, 2026)~\cite{OEIS_A007783} and highlighted as Ben Green's Open Problem~\#14~\cite{GreenOpenProblems2024}. To avoid a recurring notational ambiguity in the literature, we emphasize that $W(3,k)$ throughout this paper denotes the \emph{two-color mixed} number $w(2;3,k)$ and \emph{not} the three-color diagonal number $w(3;k,k,k)$. Equivalently, $W(3,k) > N$ holds if and only if there exists a \emph{red} subset $R \subseteq \{1,\dots,N\}$ (or $\{0,\dots,N-1\}$) that is simultaneously $3$-AP-free and intersects every $k$-AP in the interval (a \emph{$(3,k)$-valid coloring}).
+
+\subsection{Historical Context and Recent 2026 Developments}
+Asymptotically, $W(3,k)$ sits directly at the crossroads of Roth's theorem~\cite{Roth1953}, Behrend's construction~\cite{Behrend1946}, and Ramsey theory. On the upper-bound side, Schoen~\cite{Schoen2020} established the first subexponential bound $W(3,k) \le \exp(O(k^{1-c}))$, which via the Kelley--Meka~\cite{KelleyMeka2023}, Bloom--Sisask~\cite{BloomSisask2023}, and Raghavan~\cite{Raghavan2026} improvements on $3$-AP-free density $r_3(n)$ now stands at $W(3,k) \le \exp(O((\log k)^6 (\log\log k)^6))$. On the lower-bound side, polynomial bounds by Brown--Landman--Robertson~\cite{BLR2008} and Li--Shu~\cite{LiShu2010} were superseded by Green's quasipolynomial breakthrough~\cite{Green2022} ($k^{\Omega((\log k / \log\log k)^{1/3})}$), Hunter~\cite{Hunter2022} ($k^{\Omega(\log k / \log\log k)}$), and most recently Haitao Cao~\cite{Cao2026}, who proved $W(3,k) \ge k^{\Omega(\log k)}$, matching Green's conjectured $k^{\Theta(\log k)}$ order (for diagonal two-color numbers, see also the multi-prime Berlekamp product construction of Campos, Fox, and Schildkraut~\cite{CamposFoxSchildkraut2026}).
+
+Computationally, exact values of $W(3,k)$ are extraordinarily difficult to certify. Ahmed, Kullmann, and Snevily~\cite{AKS2014} determined $W(3,19)=349$, refuted the quadratic upper conjecture $W(3,k) \le k^2$ for $24 \le k \le 30$, and conjectured exact values for $20 \le k \le 30$. Kouril~\cite{Kouril2015} settled $W(3,20)=389$ via FPGA-accelerated SAT solving, and in October 2026 Eitan Nahmias~\cite{Nahmias2026} determined $W(3,21)=416$ by two-level Cube-and-Conquer with $38{,}661{,}140$ \texttt{cake\_lpr}-checked LRAT leaves. On the refutation side, Chowdhury, Codel, and Heule~\cite{CCH2023} refuted the AKS14 conjectures for $k=29$ and $k=30$ using linear weight-transfer local search (\texttt{TaSSAT}/\texttt{PaSSAT}~\cite{TaSSAT2024}, proving $W(3,29) > 868$ and $W(3,30) > 903$; MelQiao~\cite{MelQiao2026} recently registered a \Lean~4 kernel certificate for $W(3,29) \neq 868$ as \texttt{PALOMAR-2026-12-15-000006}). In December 2026, Kevin Buehler~\cite{Buehler2026} registered $W(3,33) > 1083$ in \Lean~4, and Rodrigue Roland~\cite{Roland2026a,Roland2026b} formally verified thirteen new lower bounds in \Lean~4 via \texttt{decide +kernel}, raising $k=31\dots 37$ to $W(3,31) \ge 955$ through $W(3,37) \ge 1342$ (registered as \texttt{PALOMAR-2026-12-18-000041}) and extending $k=40\dots 45$ to $W(3,40) \ge 1457$ through $W(3,45) \ge 1650$. Meanwhile, $W(3,22)=464$ through $W(3,28)=827$ remain open conjectures, with $W(3,27)=770$ and $W(3,28)=827$ sitting at the frontier of the $\bmod\,37$ regime, while $k=38, 39$ remain untouched since \texttt{PaSSAT}~\cite{TaSSAT2024} and $k \ge 46$ had no published lower bounds prior to this work.
+
+Notably, a survey of the 2023--2026 literature reveals no prior convex-relaxation (LP/SDP/Fourier) upper-bound hierarchy analysis for finite $W(3,k)$ (compare the recent integer point-weight LP upper bounds of Rold\'an-Pensado, Raggi, and Garibay~\cite{RoldanPensado2026} for Sidon--Ramsey numbers). One of our primary contributions is to map exactly where standard polynomial-time LP/SDP hierarchies fail on $W(3,k)$, why they fail algebraically, and what strictly stronger cuts break through.
+
+\subsection{Epistemic Provenance Discipline}
+Because this work combines formal theorem proving, exact computer-assisted proofs, and large-scale heuristic search, we maintain a strict three-tier provenance separation throughout the manuscript:
+\begin{enumerate}[label=\textup{(\Roman*)},leftmargin=2.2em]
+  \item \textbf{Tier~I (\Lean~4.36.0 Kernel-Verified Theorems).} Statements compiled under the pinned toolchain \texttt{leanprover/lean4:v4.36.0} with zero \texttt{sorry}, zero \texttt{native\_decide}/\texttt{bv\_decide}, axioms strictly contained in $\{\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}\}$, and independent non-author translation audit verifying faithful alignment between natural-language statements and formal signatures.
+  \item \textbf{Tier~II (Exact Rational, MILP, SAT, and CSP Computer-Assisted Results).} Statements established by exact \texttt{fractions.Fraction} dual/Farkas certificates, exhaustive enumeration, exact integer linear programming, or exact CDCL/Bucket-CSP UNSAT proofs (not yet replayed inside the \Lean~4 kernel).
+  \item \textbf{Tier~III (Empirical Computational Evidence).} Stochastic local search (GPU/CPU) and bounded-conflict CDCL explorations. We state explicitly that failed search in Tier~III is \emph{not} a proof of exact equality for $W(3,27)=770$ or $W(3,28)=827$.
+\end{enumerate}
+
+\subsection{Summary of Main Results}
+We write $r_3(L)$ for the maximum cardinality of a $3$-AP-free subset of $\{1,\dots,L\}$ (OEIS \texttt{A003002}~\cite{OEIS_A003002}), $\tau(L,k)$ for the minimum size of a $k$-AP hitting set in $\{1,\dots,L\}$, and $\tau_3(L,k)$ for the minimum size of a $3$-AP-free $k$-AP hitting set in $\{1,\dots,L\}$.
+
+\begin{theorem}[Convex-Relaxation Hierarchy Barriers; Tier~I, \Lean~4.36.0]\label{thm:main-barriers}
+Let $k, N \in \N$ and consider the $0$--$1$ moment matrix $M_1(x,Y) = \bigl(\begin{smallmatrix}1 & x^T\\ x & Y\end{smallmatrix}\bigr)$ over $\{1,\dots,N\}$ for the $(3,k)$ van der Waerden polytope.
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em]
+  \item \emph{(Level-1 Lasserre / Fourier-PSD Barrier and Diagonal $\SA_2$ Violation.)} For every $k \ge 2$, the Bernoulli$(1/k)$ point $x_i = Y_{ii} = 1/k$, $Y_{ij} = 1/k^2$ ($i \neq j$) satisfies $M_1(x,Y) \succ 0$ strictly on $\R^{N+1}$, all Fourier-PSD cuts, all RLT inequalities, all Level-1 and Level-2 $3$-AP cuts, and all off-diagonal ($j \notin P$) and positive-diagonal ($j \in P$, multiplied by $x_j$) Level-2 $k$-AP cuts, attaining objective $\sum_i x_i = N/k$. However, for every $k$-AP $P$ and every $j \in P$, the valid diagonal negative $\SA_2$ cut $(1-x_j)(\sum_{i \in P} x_i - 1) \ge 0$ attains the exact negative value $-\frac{k-1}{k^2} < 0$.
+  \item \emph{(Closed-Form Full $\SA_2$ Barrier.)} For every $k \ge 3$ and $N \ge k$, the uniform point $p_k = \frac{k}{k^2-k+1}$, $q_k = \frac{1}{k^2-k+1}$ satisfies all RLT, all Level-1/Level-2 $k$-AP (including diagonal negative cuts at exact equality~$0$), all Level-1/Level-2 $3$-AP, and all Level-1/Level-2 $(L,r)$-packing cuts whenever $L-1 \le k(r-1)$ and $L \le r(k-1)$, capping full $\SA_2$ at $\min |R| \le \frac{kN}{k^2-k+1}$.
+  \item \emph{(Closed-Form $\SA_2$ + Level-1 Lasserre PSD Barrier.)} For every $k \ge 3$ and $N \ge k^2-k+1$, the singular uniform point
+  \[
+    p = \frac{N-1}{(k-1)N}, \qquad q = \frac{N-k}{(k-1)^2 N}
+  \]
+  satisfies $M_1(x,Y) \succeq 0$ (with exact zero eigenvalue $\lambda_{\1} = 0$, hence $M_1 \not\succ 0$), all RLT, all Level-1/Level-2 $k$-AP and $3$-AP cuts, and all Level-1/Level-2 $(L,r)$-packing cuts whenever $Lp \le r$, $(L-1)(N-k) \le (r-1)(k-1)(N-1)$, and $L \le r(k-1)$. Consequently, even full $\SA_2 + \text{Lasserre-1 PSD} + r_3$ packing satisfies $\min |R| \le \frac{N-1}{k-1}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Dirichlet--Hitting Spectral Gap and Inductive Global Bounds; Tier~I + Tier~II]\label{thm:main-t3}
+\leavevmode
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em]
+  \item \emph{(Tier~I, \Lean~4.36.0.)} Let $k \ge 1$ and let $R \subset \N$ be a finite set intersecting every $k$-AP in $\{1,\dots,N\}$ (or $\{0,\dots,N-1\}$). For every integer $q \ge 2$ and every integer $a$ with $q \nmid a$,
+  \[
+    \left|\sum_{x \in R} e^{-2\pi i a x / q}\right| \;\le\; |R| - q \left\lfloor \frac{N}{q k} \right\rfloor.
+  \]
+  This bound is nontrivial for $2 \le q \le \lfloor N/k \rfloor$ and is sharp: equality $4 = 8 - 2\cdot 2$ holds at $N=12$, $k=3$, $q=2$, $a=1$.
+  \item \emph{(Tier~II, exact rational Farkas/dual certification.)} Injecting exact inductive $3$-AP-free hitting numbers $\tau_3(L,k)$ breaks the $\SA_2{+}\mathrm{PSD}$ barrier of Theorem~\ref{thm:main-barriers}(c) on $W(3,7)=46$ ($\min |R| \ge 8.0898 > 7.5000$, forcing $|R| \ge 9$) and yields the global necessary bounds
+  \[
+    35 \le |R| \le 248 \quad\text{for }(N,k)=(770,27), \qquad
+    36 \le |R| \le 267 \quad\text{for }(N,k)=(827,28),
+  \]
+  exceeding the $\SA_2{+}\mathrm{PSD}$ ceilings ($29.58$ and $30.59$) by more than $5.4$ red elements and tightening the low-modulus Fourier spectral gaps by $+4$ to $+15$ (up to $2.0\times$ at $q=15$ for $N=827$). Moreover, Level-3 Sherali--Adams ($\SA_3$) certifies $W(3,3)=9$ UNSAT purely via polynomial-time LP (exact rational Farkas gap $1/28$).
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Twisted Fiber Products and Complete $17.48\text{M}$ Closure of $20/111$; Tier~I + Tier~II]\label{thm:main-fiber}
+\leavevmode
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em]
+  \item \emph{(Tier~I, \Lean~4.36.0.)} Let $m \ge 1$ with $3 \nmid m$, let $A_0 \subseteq \Z/m\Z$ be cyclically $3$-AP-free ($a+c=2b \implies a=b=c$), and let $f \colon \Z/m\Z \to \Z/3\Z$ be arbitrary. Then the twisted fiber product
+  \[
+    A_f \coloneqq \bigl\{x \in \Z/(3m)\Z : (x \bmod m) \in A_0 \ \wedge\ (x \bmod 3) \neq f(x \bmod m)\bigr\}
+  \]
+  is cyclically $3$-AP-free in $\Z/(3m)\Z$, has exact cardinality $|A_f| = 2|A_0|$, and its periodic lift to $\N$ contains no $3$-AP whose step is not divisible by $3m$ (hence zero nontrivial $3$-APs in any interval of length $\le 6m$). For $m=37$ and the unique maximal orbit $A_0 = \{0,1,3,7,17,24,25,28,29,35\}$, every $f$ yields a $20$-element cyclically $3$-AP-free subset of $\Z/111\Z$.
+  \item \emph{(Tier~II, exact analytical reduction + exhaustive CDCL.)} Across all $4 \times 3^9 \times 111 = 8{,}739{,}252$ affine-orbit, fiber-map, and shift triples $(u,f,s)$ for $(N,k)=(770,27)$ and all $8{,}739{,}252$ triples for $(N,k)=(827,28)$ ($17{,}478{,}504$ instances total), \emph{zero} valid $(3,k)$-colorings exist. Hence every valid pure $\bmod\,37$ coloring on $[0,769]$ ($k=27$) or $[0,826]$ ($k=28$) must occupy all three $\bmod\,3$ fibers in at least one $\bmod\,37$ residue class ($\sum_{b=0}^{9} \mathbf{1}[m_3(b) = 3] \ge 1$).
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Modular Obstructions and Prime-Implicate Negativity; Tier~II]\label{thm:main-struct}
+\leavevmode
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em]
+  \item On $(N,k) \in \{(770,27),(827,28)\}$, all $31$ strict cyclic $3$-AP-free higher-modulus supports in $M \in [41,111]$ ($12$ via zero-branching Dantzig--Wolfe LP duals $t^* < 1$), all $41$ low-density almost-cyclic packing-peak supports in $M \in [47,181]$, and $6$ additional $M \in \{35,47,53\}$ belt supports ($78/146$ beyond-$\bmod\,37$ manifolds audited) are exact UNSAT.
+  \item Over the inclusion-maximal $3$-AP-free bucket catalogs $\mathcal{M}(20)$ ($957$ patterns) and $\mathcal{M}(21)$ ($1{,}414$ patterns), there exist zero pure-positive prime implicates of length $\le 5$ and zero non-$3$-AP mixed prime implicates of length $\le 3$. Thus dynamic bitboard generalized arc consistency (GAC) cannot be replaced by short static auxiliary clauses.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Five First-Ever Certified Lower Bounds $W(3,46\dots 50)$; Tier~I, \Lean~4.36.0]\label{thm:main-records}
+There exist explicit $(3,k)$-valid two-colorings establishing the five consecutive lower bounds
+\[
+  W(3,46) \ge 1684, \quad
+  W(3,47) \ge 1726, \quad
+  W(3,48) \ge 1762, \quad
+  W(3,49) \ge 1802, \quad
+  W(3,50) \ge 1844.
+\]
+All five bounds are formally verified inside the \Lean~4.36.0 kernel via \texttt{decide +kernel} (zero \texttt{sorry}, zero \texttt{native\_decide}, axioms strictly contained in $\{\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}\}$) as \texttt{Green14.}\allowbreak\texttt{W\_3\_46\_gt\_1683} through \texttt{Green14.}\allowbreak\texttt{W\_3\_50\_gt\_1843} (conjoined in \texttt{MixedVdWResults.}\allowbreak\texttt{world\_records\_}\allowbreak\texttt{W\_3\_46\_to\_50}), together with zero-Mathlib standalone kernel certificates.
+\end{theorem}
+
+Table~\ref{tab:world-records} situates our five new bounds alongside the live December~2026 record landscape for $W(3,k)$ across $19 \le k \le 50$, exposing the striking structural hegemony of $\Z/37\Z$ from $k=25$ through $k=50$ and the linear decay of $N_{\mathrm{valid}}/k^2$ once $k$ outgrows the $\bmod\,37$ basin.
+
+\begin{table}[t]
+\centering
+\caption{Verified live landscape for mixed van der Waerden numbers $W(3,k) = w(2;3,k)$ ($19 \le k \le 50$, as of December~26, 2026). A valid coloring of length $N_{\mathrm{valid}}$ certifies $W(3,k) \ge N_{\mathrm{valid}} + 1$. All witness anatomies were independently checked from primary certificates.}
+\label{tab:world-records}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{}r l r r l >{\raggedright\arraybackslash}X@{}}
+\toprule
+$k$ & Status & $N_{\mathrm{valid}}$ & $N_{\mathrm{valid}}/k^2$ & Primary Source & Verified Witness Anatomy \\
+\midrule
+19 & Exact $=349$ & 348 & 0.964 & AKS14~\cite{AKS2014} & $\bmod\,19$ ($9/19$) \\
+20 & Exact $=389$ & 388 & 0.970 & Kouril~\cite{Kouril2015} & Free / $\bmod\,23$ \\
+21 & Exact $=416$ & 415 & 0.941 & Nahmias~\cite{Nahmias2026} (Oct 2026) & $\bmod\,23/69$ ($|R|=50$) \\
+22--24 & Open conj. & 463--592 & 0.957--1.028 & AKS14~\cite{AKS2014} & Pure $\bmod\,29$ ($k=22,24$); non-clean ($k=23$) \\
+25--26 & Open conj. & 655, 726 & 1.048, 1.074 & AKS14~\cite{AKS2014} & Pure $\bmod\,37$ ($0$ outs; $|R|=74,78$) \\
+27 & \textbf{Open conj.\ 770} & \textbf{769} & 1.055 & AKS14~\cite{AKS2014} & Pure $\bmod\,37$ $(1,36)$, $0$ outs ($|R|=79$) \\
+28 & \textbf{Open conj.\ 827} & \textbf{826} & 1.054 & AKS14~\cite{AKS2014}; \S\ref{sec:landscape} & $\bmod\,37$ $(2,24) + 1$ $\MIN$ out $[27]$ ($|R|=79,80$) \\
+29 & Refuted ($\neq 868$) & 868 & 1.032 & CCH23~\cite{CCH2023}; MelQiao~\cite{MelQiao2026} & Pure $\bmod\,37$, $0$ outs ($|R|=81$) \\
+30 & Refuted ($\neq 903$) & 903 & 1.003 & CCH23~\cite{CCH2023} & $\bmod\,37$ + sparse boundary outs \\
+31--37 & \Lean~4 LB & 954--1341 & 0.993--0.980 & Roland~\cite{Roland2026a} (Dec 2026) & $\bmod\,37$ + $0$--$7$ $\MIN$/boundary outs \\
+38 & LB (unupdated) & 1379 & 0.955 & \texttt{PaSSAT}~\cite{TaSSAT2024} & $\bmod\,37$ $(32,6) + 7$ outs ($|R|=101$) \\
+39 & LB (unupdated) & 1418 & 0.932 & \texttt{PaSSAT}~\cite{TaSSAT2024} & $\bmod\,37$ $(32,16) + 7$ outs ($|R|=103$) \\
+40--44 & \Lean~4 LB & 1456--1613 & 0.910--0.833 & Roland~\cite{Roland2026b} (Dec 2026) & $\bmod\,37$ + $8$--$16$ outs ($|R|=102$--$109$) \\
+45 & \Lean~4 LB & 1649 & 0.814 & Roland~\cite{Roland2026b} (Dec 2026) & $\bmod\,37$ $(5,28)$ $82/104$ + $2$ $\MIN$ cls $\{17,27\}$ \\
+\midrule
+\textbf{46} & \textbf{New LB $\ge 1684$} & \textbf{1683} & \textbf{0.795} & \textbf{This work (\S\ref{sec:records})} & $\bmod\,37$ $(35,6)$ $90/108 + 18$ outs ($6$ $\MIN$) \\
+\textbf{47} & \textbf{New LB $\ge 1726$} & \textbf{1725} & \textbf{0.781} & \textbf{This work (\S\ref{sec:records})} & $\bmod\,37$ $(35,2)$ $94/112 + 18$ outs ($5$ $\MIN$) \\
+\textbf{48} & \textbf{New LB $\ge 1762$} & \textbf{1761} & \textbf{0.764} & \textbf{This work (\S\ref{sec:records})} & $\bmod\,37$ $(35,34)$ $101/118 + 17$ outs ($5$ $\MIN$) \\
+\textbf{49} & \textbf{New LB $\ge 1802$} & \textbf{1801} & \textbf{0.750} & \textbf{This work (\S\ref{sec:records})} & $\bmod\,37$ $(35,25)$ $102/120 + 18$ outs ($8$ $\MIN$) \\
+\textbf{50} & \textbf{New LB $\ge 1844$} & \textbf{1843} & \textbf{0.737} & \textbf{This work (\S\ref{sec:records})} & $\bmod\,37$ $(35,19)$ $99/120 + 21$ outs ($7$ $\MIN$) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Organization}
+Section~\ref{sec:barriers} develops complete proofs of Theorems~\ref{thm:main-barriers} and~\ref{thm:main-t3}, demonstrating why $\SA_2$ + Level-1 Lasserre PSD stalls below $\frac{N-1}{k-1}$ and how $\SA_3$ and inductive $\tau_3(L,k)$ cuts break this ceiling. Section~\ref{sec:modular} presents the modular geometry of $\Z/37\Z$, proves Theorem~\ref{thm:main-fiber} and the exhaustive $17.48\text{M}$ closure of $20/111$, establishes the alternative-modulus obstruction theorems, and derives the \texttt{edge148}, $\MIN$ pair, and near-edge bucket-split laws. Section~\ref{sec:solvers} details our exact CDCL+IPASIR-UP, high-level Bitboard Bucket-CSP, Dantzig--Wolfe LP, and Blackwell GPU solver architectures. Section~\ref{sec:landscape} synthesizes the exact and empirical landscape of $W(3,27)=770$ and $W(3,28)=827$. Section~\ref{sec:records} presents our five certified lower bounds $W(3,46\dots 50)$ and the full \Lean~4.36.0 formalization and audit report. Section~\ref{sec:conclusion} concludes with open problems.
+
+% ============================================================================
+\section{Convex-Relaxation Hierarchy Barriers and Spectral Gaps}\label{sec:barriers}
+% ============================================================================
+
+Let $I_N = \{0,1,\dots,N-1\}$ (or $\{1,\dots,N\}$; all definitions are translation-invariant). Identifying a red subset $R \subseteq I_N$ with its indicator vector $x \in \{0,1\}^N$, the condition that $R$ defines a $(3,k)$-valid coloring is equivalent to the linear $0$--$1$ system
+\begin{align}
+  \sum_{i \in P} x_i &\ge 1 && \text{for every $k$-AP } P \subseteq I_N, \label{eq:kap}\\
+  x_a + x_b + x_c &\le 2 && \text{for every $3$-AP } T = \{a,b,c\} \subseteq I_N, \label{eq:ap3}
+\end{align}
+together with any valid sub-interval packing inequality $\sum_{i \in Q} x_i \le r$ (in particular $r = r_3(L)$ whenever $Q \subseteq I_N$ is an $L$-term arithmetic progression).
+
+In the Level-2 Sherali--Adams ($\SA_2$) hierarchy~\cite{SheraliAdams1990}, one introduces symmetric second-order variables $Y_{ij} = Y_{ji}$ representing linearized products $x_i x_j$ with boolean idempotency $Y_{ii} = x_i$. Every base inequality $g(x) \ge 0$ is lifted by multiplying by both $x_j$ and $1 - x_j$ for \emph{every} index $j \in I_N$ (including $j$ inside the support of $g$), alongside the standard Reformulation--Linearization Technique (RLT) box inequalities
+\begin{equation}\label{eq:rlt}
+  0 \le Y_{ij} \le x_i, \qquad Y_{ij} \le x_j, \qquad x_i + x_j - Y_{ij} \le 1 \qquad (\forall\, i,j \in I_N).
+\end{equation}
+In the Level-1 Lasserre SDP relaxation~\cite{Lasserre2001}, one additionally requires the $(N+1) \times (N+1)$ first-order moment matrix
+\begin{equation}\label{eq:moment-matrix}
+  M_1(x, Y) \coloneqq \begin{pmatrix} 1 & x^T \\ x & Y \end{pmatrix} \succeq 0,
+\end{equation}
+which in particular implies all Fourier-PSD inequalities $\sum_{i,j} Y_{ij} \cos(2\pi \xi(j-i)) \ge 0$ for every $\xi \in \R$.
+
+\subsection{Level-1 Lasserre Bernoulli Barrier and Exact \texorpdfstring{$\SA_2$}{SA2} Diagonal Violation}
+A natural first question is whether the Level-1 Lasserre SDP or Fourier-PSD cuts can push the minimum fractional red cardinality $\min \sum_i x_i$ past the trivial degree-1 LP optimum $N/k$ (achieved at $x_i = 1/k$). The following theorem—formalized in \Lean~4.36.0 as module \texttt{BernoulliBarrier}—gives a sharp dichotomy separating Level-1 Lasserre/Fourier-PSD from full $\SA_2$.
+
+\begin{theorem}[Level-1 Lasserre Barrier and Exact $\SA_2$ Diagonal Violation; \texttt{BernoulliBarrier}]\label{thm:t2}
+Let $\iota$ be any finite index set of size $N$, let $k \in \N$ with $k \ge 2$, and define the Bernoulli$(1/k)$ moment pair by
+\[
+  x_i = \frac{1}{k}, \qquad Y_{ii} = \frac{1}{k}, \qquad Y_{ij} = \frac{1}{k^2} \quad (i \neq j).
+\]
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2em]
+  \item \emph{(Strict Positive Definiteness.)} For every $u = (u_0, w) \in \R \times \R^{\iota}$,
+  \begin{equation}\label{eq:bernoulli-qform}
+    u^T M_1(x,Y)\, u = \left(u_0 + \frac{1}{k}\sum_{i \in \iota} w_i\right)^2 + \frac{k-1}{k^2}\sum_{i \in \iota} w_i^2.
+  \end{equation}
+  In particular, $M_1(x,Y) \succ 0$ is strictly positive definite on all of $\R^{N+1}$, and strictly satisfies every Fourier-PSD inequality.
+  \item \emph{(Partial Relaxation Feasibility.)} The pair $(x,Y)$ satisfies objective $\sum_{i \in \iota} x_i = N/k$, all degree-1 constraints \eqref{eq:kap}--\eqref{eq:ap3}, all RLT inequalities \eqref{eq:rlt}, all Level-2 $3$-AP lifts (for both $j \in T$ and $j \notin T$), all off-diagonal Level-2 $k$-AP lifts ($j \notin P$, multiplied by $x_j$ or $1-x_j$), and all positive-diagonal Level-2 $k$-AP lifts ($j \in P$, multiplied by $x_j$, attaining value $\frac{k-1}{k^2} > 0$).
+  \item \emph{(Exact Diagonal Negative $\SA_2$ Violation.)} For any $k$-element set $P \subseteq \iota$ and any $j \in P$, the linearized diagonal negative $\SA_2$ cut
+  \begin{equation}\label{eq:diag-neg-cut}
+    \Phi_{P,j}(x,Y) \coloneqq \sum_{i \in P} (x_i - Y_{ij}) - (1 - x_j) \ge 0
+  \end{equation}
+  holds for every binary vector $x \in \{0,1\}^{\iota}$ satisfying $\sum_{i \in P} x_i \ge 1$ and $Y_{ij} = x_i x_j$. At the Bernoulli$(1/k)$ point, however,
+  \[
+    \Phi_{P,j}(x,Y) = -\frac{k-1}{k^2} < 0.
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Expanding $u^T M_1 u = u_0^2 + 2u_0 \sum_i x_i w_i + \sum_i Y_{ii} w_i^2 + \sum_{i \neq j} Y_{ij} w_i w_j$ and substituting $x_i = Y_{ii} = 1/k$ and $Y_{ij} = 1/k^2$ yields
+\[
+  u^T M_1 u = u_0^2 + \frac{2u_0}{k}\sum_i w_i + \frac{1}{k^2}\Bigl(\sum_i w_i\Bigr)^2 + \left(\frac{1}{k} - \frac{1}{k^2}\right)\sum_i w_i^2,
+\]
+which equals \eqref{eq:bernoulli-qform}. Since $k \ge 2$, $\frac{k-1}{k^2} > 0$; thus $u^T M_1 u = 0$ implies $w_i = 0$ for all $i$ and hence $u_0 = 0$, establishing $M_1 \succ 0$.
+
+For (ii), $\sum_{i \in P} x_i = 1$, $\sum_{i \in T} x_i = 3/k \le 2$ (for $k \ge 2$), and $0 \le 1/k^2 \le 1/k \le 1$ with $2/k - 1/k^2 = 1 - (1-1/k)^2 \le 1$ verify \eqref{eq:kap}--\eqref{eq:rlt}. For $j \notin P$, $\sum_{i \in P} Y_{ij} - x_j = k/k^2 - 1/k = 0$ and $\sum_{i \in P}(x_i - Y_{ij}) - (1-x_j) = k(1/k - 1/k^2) - (1-1/k) = 0$. For $j \in P$, the positive-diagonal cut evaluates to $Y_{jj} + (k-1)Y_{ij} - x_j = (k-1)/k^2 > 0$. The Level-2 $3$-AP lifts similarly evaluate to non-negative rational expressions for all $k \ge 2$: for $j \in T$, $2x_j - (Y_{jj} + 2/k^2) = \frac{k-2}{k^2} \ge 0$ and $2(1-x_j) - 2(1/k - 1/k^2) = \frac{2(k-1)(k-2)+2}{k^2} > 0$ (indeed $2(1-1/k) - 2(k-1)/k^2 = \frac{2(k-1)^2}{k^2} > 0$); for $j \notin T$, $2x_j - 3/k^2 = \frac{2k-3}{k^2} > 0$ and $2(1-x_j) - 3(1/k - 1/k^2) = \frac{2k^2 - 5k + 3}{k^2} = \frac{(k-1)(2k-3)}{k^2} > 0$.
+
+For (iii), if $x \in \{0,1\}^{\iota}$ satisfies $\sum_{i \in P} x_i \ge 1$ and $Y_{ij} = x_i x_j$, then $\Phi_{P,j}(x,Y) = (1-x_j)(\sum_{i \in P} x_i - 1) \ge 0$ by case split on $x_j \in \{0,1\}$. At the Bernoulli$(1/k)$ point, the $i = j$ term vanishes since $x_j - Y_{jj} = 0$, leaving
+\[
+  \Phi_{P,j}(x,Y) = (k-1)\left(\frac{1}{k} - \frac{1}{k^2}\right) - \left(1 - \frac{1}{k}\right) = \frac{(k-1)^2 - (k^2-k)}{k^2} = -\frac{k-1}{k^2} < 0. \qedhere
+\]
+\end{proof}
+
+\begin{remark}\label{rem:sa2-omission}
+In early experiments, omitting the diagonal case $j \in P$ when generating Level-2 Sherali--Adams lifts produced a spurious barrier at $N/k$. Theorem~\ref{thm:t2}(iii) explains both that artifact and why \emph{full} $\SA_2$ immediately lifts $\min |R|$ strictly above $N/k$ by $+15.0\%$ to $+28.6\%$ on small $W(3,k)$ instances (Table~\ref{tab:sa2-ladder}).
+\end{remark}
+
+\subsection{Closed-Form Barriers for Full \texorpdfstring{$\SA_2$}{SA2} and \texorpdfstring{$\SA_2 + \text{Lasserre-1 PSD}$}{SA2 + Lasserre-1 PSD}}
+Does full $\SA_2$—or even full $\SA_2$ reinforced with $M_1(x,Y) \succeq 0$ and all Level-1/Level-2 $r_3(L)$ packing cuts—ever certify UNSAT on $W(3,k)$? Remarkably, the answer is \emph{no}, for a clean closed-form algebraic reason formalized in \Lean~4.36.0 as \texttt{SA2PSDBarrier}.
+
+For an arbitrary $(L,r)$-packing constraint $\sum_{i \in Q} x_i \le r$ with $|Q| = L$, the five Level-1 and Level-2 $\SA_2$ constraints at a uniform pair $(p,q)$ ($x_i = Y_{ii} = p$, $Y_{ij} = q$ for $i \neq j$) are:
+\begin{align}
+  \text{(L1)} &\quad L p \le r, \label{eq:pack-l1}\\
+  \text{(L2, }j\in Q,\ \times x_j\text{)} &\quad p + (L-1)q \le r p, \label{eq:pack-in-pos}\\
+  \text{(L2, }j\in Q,\ \times(1-x_j)\text{)} &\quad (L-1)(p-q) \le r(1-p), \label{eq:pack-in-neg}\\
+  \text{(L2, }j\notin Q,\ \times x_j\text{)} &\quad L q \le r p, \label{eq:pack-out-pos}\\
+  \text{(L2, }j\notin Q,\ \times(1-x_j)\text{)} &\quad L(p-q) \le r(1-p). \label{eq:pack-out-neg}
+\end{align}
+
+\begin{theorem}[Closed-Form Full $\SA_2$ and $\SA_2{+}\mathrm{PSD}$ Barriers; \texttt{SA2PSDBarrier}]\label{thm:t2ext}
+Let $k \ge 3$ and let $\iota$ be a finite index set of cardinality $N$. Consider a symmetric uniform moment pair $x_i = Y_{ii} = p$, $Y_{ij} = q$ ($i \neq j$).
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2em]
+  \item \emph{(Full $\SA_2$ Barrier.)} For every $N \ge k$, set
+  \[
+    p_k \coloneqq \frac{k}{k^2-k+1}, \qquad q_k \coloneqq \frac{1}{k^2-k+1}.
+  \]
+  Then $(p_k, q_k)$ satisfies all RLT inequalities \eqref{eq:rlt}, all Level-1 and Level-2 $k$-AP cuts (with diagonal negative cuts $\Phi_{P,j} = 0$ identically), all Level-1 and Level-2 $3$-AP cuts, and all five $(L,r)$-packing cuts \eqref{eq:pack-l1}--\eqref{eq:pack-out-neg} whenever $L-1 \le k(r-1)$ and $L \le r(k-1)$. Hence $\min |R|_{\SA_2 + r_3} \le \frac{kN}{k^2-k+1}$.
+  \item \emph{(Full $\SA_2$ + Level-1 Lasserre PSD Barrier.)} For every $N \ge k^2-k+1$, set
+  \begin{equation}\label{eq:sa2psd-pt}
+    p \coloneqq \frac{N-1}{(k-1)N}, \qquad q \coloneqq \frac{N-k}{(k-1)^2 N}.
+  \end{equation}
+  Then $M_1(x,Y)$ satisfies the centered-variance quadratic identity
+  \begin{equation}\label{eq:centered-var}
+    u^T M_1(x,Y)\, u = \bigl(u_0 + p S\bigr)^2 + (p-q)\sum_{i \in \iota}\left(w_i - \frac{S}{N}\right)^2 \ge 0 \qquad \Bigl(S \coloneqq \sum_{i \in \iota} w_i\Bigr),
+  \end{equation}
+  so $M_1(x,Y) \succeq 0$ is positive semidefinite and strictly singular with nonzero null vector $u_{\mathrm{null}} = \bigl(-\frac{N-1}{k-1},\, 1, \dots, 1\bigr)$ ($\lambda_{\1} = 0$). Moreover, $(p,q)$ satisfies all RLT, all Level-1/Level-2 $k$-AP (with $\Phi_{P,j} = 0$ identically), all Level-1/Level-2 $3$-AP, and all five $(L,r)$-packing cuts \eqref{eq:pack-l1}--\eqref{eq:pack-out-neg} whenever
+  \begin{equation}\label{eq:exact-ns-pack}
+    Lp \le r, \qquad (L-1)(N-k) \le (r-1)(k-1)(N-1), \qquad L \le r(k-1).
+  \end{equation}
+  Consequently, $\min |R|_{\SA_2 + \mathrm{PSD} + r_3} \le \frac{N-1}{k-1}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+We verify both parts directly. First, note that at any uniform pair $(p,q)$, the diagonal negative $k$-AP cut \eqref{eq:diag-neg-cut} vanishes identically if and only if $(k-1)(p-q) = 1-p$, i.e., $k p - (k-1)q = 1$.
+
+For (i), let $D = k^2-k+1 > 0$. Then $k p_k - (k-1)q_k = (k^2 - k + 1)/D = 1$, so $\Phi_{P,j} = 0$ identically. Furthermore, $p_k - q_k = (k-1)/D > 0$, $1 - p_k = (k-1)^2/D > 0$, and $2p_k - q_k = (2k-1)/D \le 1$ since $k \ge 3$ implies $(k-1)(k-2) \ge 2 > 0$, proving RLT \eqref{eq:rlt}. For $k$-APs: $k p_k = k^2/D > 1$; for $j \in P$, $p_k + (k-1)q_k = (2k-1)/D \ge p_k$ (exact slack $(k-1)/D > 0$); for $j \notin P$, $k q_k = k/D = p_k$ (exact $0$ slack) and $k(p_k - q_k) - (1-p_k) = (k-1)/D > 0$. For $3$-APs ($k \ge 3$): $3p_k = 3k/D \le 2$ since $2k^2 - 5k + 2 = (2k-1)(k-2) > 0$; for $j \in T$, $2p_k - (p_k + 2q_k) = (k-2)/D > 0$ and $2(1-p_k) - 2(p_k-q_k) = 2(k-1)(k-2)/D > 0$; for $j \notin T$, $2p_k - 3q_k = (2k-3)/D > 0$ and $2(1-p_k) - 3(p_k-q_k) = (k-1)(2k-5)/D > 0$. For $(L,r)$-packing: substituting $q_k/p_k = 1/k$ and $(p_k-q_k)/(1-p_k) = 1/(k-1)$ reduces \eqref{eq:pack-in-pos} to $L-1 \le k(r-1)$ and \eqref{eq:pack-out-neg} to $L \le r(k-1)$, which automatically imply \eqref{eq:pack-l1}, \eqref{eq:pack-in-neg}, and \eqref{eq:pack-out-pos}.
+
+For (ii), let $N \ge k^2-k+1$ and $k \ge 3$. Straightforward algebra gives
+\begin{equation}\label{eq:sa2psd-ids}
+  1 - p = \frac{(k-2)N + 1}{(k-1)N} > 0, \qquad
+  p - q = \frac{(k-2)N + 1}{(k-1)^2 N} = \frac{1-p}{k-1} > 0,
+\end{equation}
+and crucially the exact Schur-complement identity
+\[
+  (p - q) + N(q - p^2) = \frac{(k-2)N+1 + N(N-k) - (N-1)^2}{(k-1)^2 N} = \frac{0}{(k-1)^2 N} \equiv 0.
+\]
+Therefore $q - p^2 = -\frac{p-q}{N}$, and expanding the quadratic form of $M_1(x,Y)$ gives
+\begin{align*}
+  u^T M_1 u
+  &= (u_0 + p S)^2 + (p-q)\sum_i w_i^2 + (q-p^2)S^2 \\
+  &= (u_0 + p S)^2 + (p-q)\left(\sum_i w_i^2 - \frac{S^2}{N}\right)
+   = (u_0 + p S)^2 + (p-q)\sum_i \left(w_i - \frac{S}{N}\right)^2 \ge 0.
+\end{align*}
+Evaluating at $u_{\mathrm{null}} = (-Np, 1, \dots, 1) = (-\frac{N-1}{k-1}, 1, \dots, 1)$ gives $S = N$ and $u_0 + p S = 0$, $w_i - S/N = 0$, so $u_{\mathrm{null}}^T M_1 u_{\mathrm{null}} = 0$ and in fact $M_1 u_{\mathrm{null}} = 0$.
+
+For linear feasibility, \eqref{eq:sa2psd-ids} immediately gives $(k-1)(p-q) = 1-p$, so $\Phi_{P,j} = 0$ identically; furthermore $q \ge 0$ (since $N \ge k$), $2p - q - 1 \le 0$ (since $k \ge 3$), and the off-diagonal positive $k$-AP cut $k q - p = \frac{N - (k^2-k+1)}{(k-1)^2 N} \ge 0$ holds \emph{precisely} because $N \ge k^2-k+1$! All remaining Level-1/Level-2 $k$-AP and $3$-AP cuts follow from $p \le p_k < 2/3$ and $k \ge 3$: explicitly, $3p \le 2$ holds since $N(2k-5) \ge -3$; $2p - (p+2q) = \frac{(k-3)N + k + 1}{(k-1)^2 N} > 0$; $2(1-p) - 3(p-q) = \frac{(2k-5)((k-2)N+1)}{(k-1)^2 N} > 0$; and $2p - 3q = \frac{(2k-5)N + k + 2}{(k-1)^2 N} > 0$. Finally, for $(L,r)$-packing, substituting $p-q = \frac{1-p}{k-1}$ reduces \eqref{eq:pack-out-neg} to $L \le r(k-1)$ (which implies \eqref{eq:pack-in-neg}), while dividing \eqref{eq:pack-in-pos} by $p > 0$ yields
+\[
+  (L-1)\frac{q}{p} \le r - 1 \iff (L-1)\frac{N-k}{(k-1)(N-1)} \le r - 1,
+\]
+which is precisely the middle inequality of \eqref{eq:exact-ns-pack} (and \eqref{eq:pack-out-pos} follows from $q \le p/(k-1)$ and $L \le r(k-1)$). Summing $x_i$ over $N$ elements gives $\sum_i x_i = Np = \frac{N-1}{k-1}$.
+\end{proof}
+
+\begin{remark}[Sharpness of the Audited Packing Threshold]\label{rem:l720}
+Notice why keeping the exact factor $(N-k)/(N-1) < 1$ in \eqref{eq:exact-ns-pack} is essential: replacing $q/p$ by the looser upper bound $1/(k-1)$ would require $L - 1 \le (r-1)(k-1)$, which falsely fails on the real instance $W(3,3)=9$ with $L=8$, $r = r_3(8) = 4$ ($7 > 6$), whereas the exact necessary-and-sufficient condition \eqref{eq:exact-ns-pack} gives $(8-1)(9-3) = 42 \le (4-1)(3-1)(9-1) = 48$ and holds across all sub-interval lengths $L \in \{1,\dots,\min(N,50)\}$ for every benchmark from $W(3,3)=9$ through $W(3,28)=827$. Because Roth's theorem~\cite{Roth1953} yields $r_3(L) = o(L)$, an explicit $(L,r)$ hypothesis is mathematically indispensable when $L \gg W(3,k)$.
+\end{remark}
+
+\subsection{Breaking the \texorpdfstring{$\SA_2{+}\mathrm{PSD}$}{SA2+PSD} Ceiling: Exact \texorpdfstring{$\SA_3$}{SA3} and Inductive \texorpdfstring{$\tau_3(L,k)$}{tau3(L,k)} Cuts}\label{sec:sa3-tau3}
+At $W(3,27)=770$ and $W(3,28)=827$, Theorem~\ref{thm:t2ext}(ii) caps $\SA_2 + \text{Lasserre-1 PSD} + r_3$ at $\frac{769}{26} = 29.5769 < \sqrt{2\cdot 770} = 39.24$ and $\frac{826}{27} = 30.5926 < \sqrt{2\cdot 827} = 40.67$, well below even the elementary Roth activation scale. Table~\ref{tab:sa2-ladder} documents our exact \texttt{fractions.Fraction} dual ladder on $W(3,3)=9$ through $W(3,7)=46$, revealing two provable mechanisms that break through Theorem~\ref{thm:t2ext}:
+\begin{enumerate}[leftmargin=2em]
+  \item \textbf{Level-3 Sherali--Adams ($\SA_3$).} On $W(3,3)=9$, full $\SA_3$ ($129$ variables, $5{,}312$ constraints) certifies \textbf{UNSAT purely via polynomial-time LP in $0.02\text{s}$}, backed by an exact rational Farkas certificate with infeasibility gap $1/28 \approx 0.035714$.
+  \item \textbf{Inductive Sub-Problem $\tau_3(L,k)$ Cuts.} On $W(3,7)=46$, injecting the exact $3$-AP-free hitting inequality $\sum_{i \in Q} x_i \ge \tau_3(22,7) = 4$ (strictly exceeding $\lfloor 22/7 \rfloor = 3$) into $\SA_2$ shatters \emph{both} the $\SA_2$ ceiling ($7.4884$) and the $\SA_2{+}\mathrm{PSD}$ ceiling ($7.5000$), lifting $\min |R|$ to $8.0898$ (exact \texttt{Fraction} dual certified, forcing $|R| \ge 9 = \tau(46,7)$).
+\end{enumerate}
+
+\begin{table}[t]
+\centering
+\caption{Exact rational (\texttt{fractions.Fraction}) dual ladder for $W(3,3)=9$ through $W(3,7)=46$ (Tier~II). Both closed-form barriers of Theorem~\ref{thm:t2ext} are tight at $k=3,4$, while $\SA_3$ proves $W(3,3)=9$ UNSAT and inductive $\tau_3(22,7)=4$ breaks the $\SA_2{+}\mathrm{PSD}$ cap on $W(3,7)=46$.}
+\label{tab:sa2-ladder}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}l r c c c r r l@{}}
+\toprule
+$W(3,k)=N$ & $N/k$ & $\SA_2$ base & $\SA_2 + r_3$ & $\SA_2 + r_3 + \tau_3$ & $\frac{kN}{k^2-k+1}$ & $\frac{N-1}{k-1}$ & $\SA_3$ Status \\
+\midrule
+$W(3,3)=9$ & 3.0000 & $3.8571$ ($27/7$) & $[3.8571, 4.750]$ & $[3.8571, 4.750]$ & 3.8571 & 4.0000 & \textbf{UNSAT} ($0.02\text{s}$, gap $1/28$) \\
+$W(3,4)=18$ & 4.5000 & $5.5385$ ($72/13$) & $[5.5385, 8.000]$ & $[5.5385, 8.000]$ & 5.5385 & 5.6667 & --- \\
+$W(3,5)=22$ & 4.4000 & $5.1686$ & $[5.1686, 9.000]$ & $[5.1686, 9.000]$ & 5.2381 & 5.2500 & --- \\
+$W(3,6)=32$ & 5.3333 & $6.1360$ & $[6.1360, 13.00]$ & $[6.1935, 13.00]$ & 6.1935 & 6.2000 & --- \\
+$W(3,7)=46$ & 6.5714 & $7.3962$ & $[7.3962, 16.00]$ & $\mathbf{[8.0898, 16.00]}$ & 7.4884 & 7.5000 & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Applying this inductive MILP methodology to $k=27$ and $k=28$—first certifying exact $r_3(1\dots 50)$ (with $r_3(50)=16$) and then exact step-activation thresholds $\tau_3(L,k)$ where $3$-AP exclusion strictly raises hitting cardinality above $\tau(L,k)$—yields the milestones in Table~\ref{tab:tau3-global}. Solving the resulting globally fortified LP with exact \texttt{Fraction} dual certification establishes, for \emph{any} valid $(3,k)$-coloring $R \subseteq [0,N-1]$ (without any modular assumption):
+\begin{itemize}[leftmargin=2em]
+  \item At $(N,k) = (770,27)$: $\mathbf{35 \le |R| \le 248}$ (LP dual $34.0221$, $+22.7\%$ above $N/k = 28.52$, exceeding $\SA_2{+}\mathrm{PSD}$ by $+5.42$ reds and reaching $89.2\%$ of $\sqrt{2N} = 39.24$); boundary $|R \cap ([0,36] \cup [733,769])| \in [2,28]$; interior $|R \cap [37,732]| \in [29,224]$.
+  \item At $(N,k) = (827,28)$: $\mathbf{36 \le |R| \le 267}$ (LP dual $36.0000$, $+21.9\%$ above $N/k = 29.54$, exceeding $\SA_2{+}\mathrm{PSD}$ by $+5.41$ reds, $88.5\%$ of $\sqrt{2N} = 40.67$); boundary $|R \cap ([0,36] \cup [790,826])| \in [2,28]$; interior $|R \cap [37,789]| \in [33,243]$.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Exact inductive $3$-AP-free hitting milestones $\tau_3(L,k)$ on step-activation thresholds (Tier~II). Bold entries indicate lengths where $3$-AP exclusion strictly increases the hitting number ($\tau_3 > \tau$) or exceeds $\lfloor L/k \rfloor$ by $+2$.}
+\label{tab:tau3-global}
+\footnotesize
+\begin{tabular}{@{}r r r r r r r | r r r r r r r@{}}
+\toprule
+\multicolumn{7}{c|}{$k=27$} & \multicolumn{7}{c}{$k=28$} \\
+$L$ & $d_{\max}$ & $\lfloor L/k\rfloor$ & $\tau$ & $\tau_3$ & Gain & $\tau_3/L$ &
+$L$ & $d_{\max}$ & $\lfloor L/k\rfloor$ & $\tau$ & $\tau_3$ & Gain & $\tau_3/L$ \\
+\midrule
+79 & 3 & 2 & 3 & 3 & $+1$ & 0.0380 & 55 & 2 & 1 & 2 & 2 & $+1$ & 0.0364 \\
+100 & 3 & 3 & 3--4 & 4 & $+1$ & 0.0400 & 83 & 3 & 2 & 3 & 3 & $+1$ & 0.0361 \\
+125 & 4 & 4 & --- & 5 & $+1$ & 0.0400 & \textbf{103} & 3 & 3 & \textbf{3} & \textbf{4} & $+1$ & 0.0388 \\
+\textbf{128} & 4 & 4 & \textbf{4} & \textbf{5} & $+1$ & 0.0391 & \textbf{119} & 4 & 4 & \textbf{4} & \textbf{5} & $+1$ & 0.0420 \\
+\textbf{133} & 5 & 4 & --- & \textbf{6} & $\mathbf{+2}$ & 0.0451 & \textbf{137} & 5 & 4 & 5 & \textbf{6} & $\mathbf{+2}$ & 0.0438 \\
+\textbf{157} & 6 & 5 & --- & \textbf{7} & $\mathbf{+2}$ & 0.0446 & \textbf{162} & 5 & 5 & --- & \textbf{7} & $\mathbf{+2}$ & 0.0432 \\
+ & & & & & & & \textbf{185} & 6 & 6 & --- & \textbf{8} & $\mathbf{+2}$ & 0.0432 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The Dirichlet--Hitting Spectral Gap Theorem}
+Any $3$-AP-free subset $R \subseteq [1,N]$ of positive density must exhibit a large nontrivial Fourier coefficient by Roth's argument; conversely, the requirement that $R$ hit all $k$-APs forces a rigid upper bound on its low-denominator rational Fourier bias. This tension is quantified sharply by Theorem~\ref{thm:t3}, formalized in \Lean~4.36.0 as \texttt{DirichletHittingGap}.
+
+\begin{theorem}[Dirichlet--Hitting Spectral Gap; \texttt{DirichletHittingGap}]\label{thm:t3}
+Let $k \ge 1$, $N \in \N$, and let $R \subset \N$ be a finite set intersecting every $k$-AP in $\{1,\dots,N\}$ (or $\{0,\dots,N-1\}$). For every integer $q \ge 2$ and every $a \in \Z$ with $q \nmid a$, define $\hat{\1}_R(a/q) \coloneqq \sum_{x \in R} e^{-2\pi i a x / q}$. Then
+\begin{equation}\label{eq:t3-bound}
+  \bigl|\hat{\1}_R(a/q)\bigr| \;\le\; |R| - q\left\lfloor \frac{N}{qk} \right\rfloor.
+\end{equation}
+More generally, if every residue class $r \in \{0,\dots,q-1\}$ satisfies $c_r \coloneqq |R \cap (r + q\Z)| \ge m$ for an integer $m \ge 0$, then $|\hat{\1}_R(a/q)| \le |R| - q m$.
+\end{theorem}
+
+\begin{proof}
+Write $m_q \coloneqq \lfloor N/(qk) \rfloor$. Fix any residue class $r \in \{0,\dots,q-1\}$. The progression of elements in $\{0,\dots,N-1\}$ congruent to $r \Mod{q}$ has length $L_r \ge \lfloor N/q \rfloor \ge k \cdot \lfloor \lfloor N/q \rfloor / k \rfloor = k m_q$ (and identically on $\{1,\dots,N\}$ by taking $1 + r_0 + t q$ where $r_0 \equiv r-1 \Mod{q}$). Partitioning its first $k m_q$ elements into $m_q$ pairwise disjoint $k$-APs of common difference $q$, the hitting hypothesis forces $R$ to contain at least one element from each block, so $c_r \ge m_q$ for every $r \in \{0,\dots,q-1\}$. (In particular $|R| = \sum_{r=0}^{q-1} c_r \ge q m_q$, so the right-hand side of \eqref{eq:t3-bound} is non-negative.)
+
+For the abstract bound with $c_r \ge m$, let $\zeta = e^{-2\pi i a / q}$. Since $q \nmid a$, we have $\zeta \neq 1$ and $\zeta^q = 1$, hence $\sum_{r=0}^{q-1} \zeta^r = 0$. Regrouping $\hat{\1}_R(a/q)$ by residue modulo $q$ and subtracting $m \sum_{r=0}^{q-1} \zeta^r = 0$, the triangle inequality gives
+\[
+  \bigl|\hat{\1}_R(a/q)\bigr|
+  = \left|\sum_{r=0}^{q-1} (c_r - m)\zeta^r\right|
+  \le \sum_{r=0}^{q-1} (c_r - m)
+  = |R| - q m.
+\]
+Setting $m = m_q$ yields \eqref{eq:t3-bound}.
+\end{proof}
+
+\begin{remark}[Sharpness and Nontrivial Range]\label{rem:t3-sharp}
+Note two subtle points caught during formalization and audit: (1)~the class length satisfies $L_r \ge k m_q$, not $q m_q$ (which fails at $N=770, k=27, q=28$ since $27 < 28$); (2)~the bound \eqref{eq:t3-bound} is nontrivial precisely for $2 \le q \le \lfloor N/k \rfloor$ (in the narrow band $\lfloor N/k \rfloor < q \le \lfloor (N-1)/(k-1) \rfloor$, $m_q = 0$ and real witnesses indeed exhibit empty residue classes $c_r = 0$); and (3)~only $q \nmid a$ is required, not $\gcd(a,q)=1$. To see exact tightness, take $N=12$, $k=3$, $q=2$, $a=1$, and $R = \{0,1,2,4,6,7,8,10\}$ ($|R|=8$, hitting every $3$-AP in $[0,11]$): here $c_0 = 6$, $c_1 = 2$, $m_2 = \lfloor 12/6 \rfloor = 2$, and $|\hat{\1}_R(1/2)| = |6-2| = 4 = 8 - 2\cdot 2$ (also verified inside \Lean~4.36.0).
+\end{remark}
+
+Combining the abstract uniform-fiber clause of Theorem~\ref{thm:t3} with the inductive $\tau_3(L,k)$ hitting bounds of Table~\ref{tab:tau3-global} applied to each residue class $r + q\Z$ immediately yields sharpened $T_3^+$ spectral gaps for $(770,27)$ and $(827,28)$, summarized in Table~\ref{tab:t3-plus}.
+
+\begin{table}[t]
+\centering
+\caption{Exact \texttt{Fraction}-certified residue-class bounds $c_r \in [c_{\min}, c_{\max}]$ and sharpened $T_3^+$ Fourier spectral gaps $|\hat{\1}_R(a/q)| \le |R| - q c_{\min}$ ($q \nmid a$) compared with classic Theorem~\ref{thm:t3} ($-q\lfloor N/(qk)\rfloor$).}
+\label{tab:t3-plus}
+\footnotesize
+\begin{tabular}{@{}r c c c | c c c@{}}
+\toprule
+& \multicolumn{3}{c|}{$(N,k) = (770, 27)$} & \multicolumn{3}{c}{$(N,k) = (827, 28)$} \\
+$q$ & $c_r \in [c_{\min}, c_{\max}]$ & Classic $T_3$ & Sharpened $T_3^+$ & $c_r \in [c_{\min}, c_{\max}]$ & Classic $T_3$ & Sharpened $T_3^+$ \\
+\midrule
+2 & $[17, 125]$ & $|R|-28$ & $\mathbf{|R|-34}$ ($+6$) & $[18, 136]$ & $|R|-28$ & $\mathbf{|R|-36}$ ($+8$) \\
+3 & $[11, 84]$ & $|R|-27$ & $\mathbf{|R|-33}$ ($+6$) & $[12, 91]$ & $|R|-27$ & $\mathbf{|R|-36}$ ($+9$) \\
+4 & $[8, 64]$ & $|R|-28$ & $\mathbf{|R|-32}$ ($+4$) & $[8, 68]$ & $|R|-28$ & $\mathbf{|R|-32}$ ($+4$) \\
+5 & $[6, 51]$ & $|R|-25$ & $\mathbf{|R|-30}$ ($+5$) & $[7, 56]$ & $|R|-25$ & $\mathbf{|R|-35}$ ($+10$) \\
+6 & $[5, 43]$ & $|R|-24$ & $\mathbf{|R|-30}$ ($+6$) & $[6, 46]$ & $|R|-24$ & $\mathbf{|R|-36}$ ($+12$) \\
+8 & $[3, 32]$ & $|R|-24$ & $|R|-24$ & $[4, 35]$ & $|R|-24$ & $\mathbf{|R|-32}$ ($+8$) \\
+15 & $[1, 18]$ & $|R|-15$ & $|R|-15$ & $[2, 20]$ & $|R|-15$ & $\mathbf{|R|-30}$ ($\mathbf{2.0\times}$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ============================================================================
+\section{Modular Geometry, Twisted Fiber Products, and Structural Obstructions}\label{sec:modular}
+% ============================================================================
+
+Every published world-record lower bound for $W(3,k)$ across the twenty-one consecutive values $25 \le k \le 45$ (Table~\ref{tab:world-records})—and all five of our new bounds for $46 \le k \le 50$—is anchored on the prime modulus $M = 37$. In this section we explain this phenomenon rigorously from modular combinatorics, prove the universal twisted fiber-product theorem, close all $17.48\text{M}$ twisted $20/111$ supports on $N=770$ and $N=827$, establish three obstruction laws killing strict higher moduli, and derive the exact algebra governing sparse defects and boundary seams.
+
+\subsection{Uniqueness of \texorpdfstring{$\Z/37\Z$}{Z/37Z}, the Orbit \texorpdfstring{$A_0$}{A0}, and \texorpdfstring{$\MIN$}{MIN4}}
+Call a subset $A \subseteq \Z/M\Z$ \emph{cyclically $3$-AP-free} (under the periodic-lift convention) if
+\begin{equation}\label{eq:cyc-ap3}
+  \forall\, a,b,c \in A, \qquad a + c = 2b \text{ in }\Z/M\Z \implies a = b = c.
+\end{equation}
+Notice that for even $M$, \eqref{eq:cyc-ap3} explicitly forbids half-step pairs $\{x, x + M/2\}$ because $x + x = 2(x + M/2)$ in $\Z/M\Z$ lifts to the genuine integer $3$-AP $(x, x + M/2, x + M)$ in $\Z$.
+
+By exact MILP over all $M \in [30, 45]$ (Tier~II), the maximum cyclic $3$-AP-free sizes $r_3^{\mathrm{cyc}}(M)$ are $[8,8,8,8,8,9,8,10,8,10,9,9,9,9,9,10]$. Only $M = 30$ ($8/30 = 0.2667$, where every size-$8$ set has $\min_{1 \le d \le 29} \mathrm{hit}_{27}(d) = 0$) and $M = 37$ ($10/37 = 0.2703$, $\min_{1 \le d \le 29} \mathrm{hit}_{27}(d) = 5$) achieve cyclic density $\ge 0.260$. Thus $M = 37$ is the \emph{unique} modulus in $[30,45]$ attaining density $\ge 0.260$ with positive $27$-AP hitting across all steps.
+
+Exhaustive backtracking over $\Z/37\Z$ shows that $r_3^{\mathrm{cyc}}(37) = 10$ and that all $148$ maximal sets form a \emph{single} affine orbit under $\aff(\Z/37\Z) = \{x \mapsto ux + s : u \in (\Z/37\Z)^\times,\, s \in \Z/37\Z\}$ generated by
+\begin{equation}\label{eq:A0}
+  A_0 \coloneqq \{0, 1, 3, 7, 17, 24, 25, 28, 29, 35\} \subseteq \Z/37\Z,
+\end{equation}
+whose stabilizer has order $9$, with multiplicative subgroup $H \coloneqq \langle 7 \rangle = \{1,7,9,10,12,16,26,33,34\} \le (\Z/37\Z)^\times$ (the index-$4$ subgroup of fourth powers modulo $37$). The four cosets of $H$ in $(\Z/37\Z)^\times$ are represented by $u \in \{1,2,3,5\}$, giving $4 \times 37 = 148$ distinct affine images. Because $-1 \equiv 36 \in 3H$, negation $x \mapsto -x \pmod{37}$ pairs cosets $1H \leftrightarrow 3H$ and $2H \leftrightarrow 5H$; hence interval reversal $x \mapsto (N-1) - x$ reduces the $148$ affine images to exactly \textbf{74 reversal-inequivalent orbits}, cleanly parameterized by $(u,s) \in \{1,2\} \times \{0,\dots,36\}$. (Notice that the reversal-paired cosets $2H \cup 5H$—including $u=32 \in 2H$ and $u=35 \in 5H$—account for almost all $k \ge 28$ world-record witnesses in Table~\ref{tab:world-records}.)
+
+Under the action of the order-$9$ stabilizer of $A_0$, the $27$-element complement $(\Z/37\Z) \setminus A_0$ partitions cleanly into \emph{three} $9$-element orbits distinguished by the exact number of modular $3$-APs they form with $A_0$: $4$ (1 midpoint + 3 endpoint relations), $5$ (2 midpoint + 3 endpoint), and $6$ (2 midpoint + 4 endpoint). The minimum-conflict orbit is
+\begin{equation}\label{eq:MIN4}
+  \MIN(A_0) \coloneqq \{5, 6, 9, 11, 15, 20, 22, 23, 30\} \subseteq \Z/37\Z,
+\end{equation}
+and for any affine image $A = u A_0 + s$ we write $\MIN(A) \coloneqq u\,\MIN(A_0) + s$.
+
+\subsection{Universal Twisted Fiber Products and Complete \texorpdfstring{$17.48\text{M}$}{17.48M} Closure of \texorpdfstring{$20/111$}{20/111}}
+When $R$ is supported on a pure $\bmod\,37$ image $A \subset \Z/37\Z$, every integer $3$-AP in $R$ must lie entirely within a single residue bucket $B_r = \{x \in I_N : x \equiv r \pmod{37}\}$ of length $L_r \in \{20,21\}$ (for $N=770$) or $\{22,23\}$ (for $N=827$). Write $m_3(b) \in \{0,1,2,3\}$ for the number of occupied $\bmod\,3$ residue classes inside the indexed bucket $b$. Avoiding one $\bmod\,3$ residue per bucket produces a $20/111$ \emph{twisted fiber product}, whose $3$-AP-freeness holds in complete generality and is formalized in \Lean~4.36.0 as \texttt{TwistedFiberProduct}.
+
+\begin{theorem}[Universal Twisted Fiber Product; \texttt{TwistedFiberProduct}]\label{thm:t4-2a}
+Let $m \ge 1$ satisfy $3 \nmid m$, let $A_0 \subseteq \Z/m\Z$ satisfy \eqref{eq:cyc-ap3}, and let $f \colon \Z/m\Z \to \Z/3\Z$ be arbitrary. Define
+\[
+  A_f \coloneqq \bigl\{x \in \Z/(3m)\Z : \pi_m(x) \in A_0 \ \wedge\ \pi_3(x) \neq f(\pi_m(x))\bigr\},
+\]
+where $\pi_m \colon \Z/(3m)\Z \to \Z/m\Z$ and $\pi_3 \colon \Z/(3m)\Z \to \Z/3\Z$ are the canonical projections. Then:
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2em]
+  \item $A_f$ is cyclically $3$-AP-free in $\Z/(3m)\Z$;
+  \item $|A_f| = 2|A_0|$;
+  \item every integer $3$-AP $(x, x+d, x+2d)$ in the periodic lift $\{n \in \N : (n \bmod 3m) \in A_f\}$ satisfies $3m \mid d$, and hence any interval of length $\le 6m$ contains zero nontrivial $3$-APs from the lift.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Suppose $a,b,c \in A_f$ satisfy $a + c = 2b$ in $\Z/(3m)\Z$. Projecting via the ring homomorphism $\pi_m$ gives $\pi_m(a) + \pi_m(c) = 2\pi_m(b)$ in $\Z/m\Z$ with $\pi_m(a),\pi_m(b),\pi_m(c) \in A_0$. Since $A_0$ is cyclically $3$-AP-free, $\pi_m(a) = \pi_m(b) = \pi_m(c) =: y \in A_0$. Consequently, $\pi_3(a), \pi_3(b), \pi_3(c)$ all lie in the $2$-element subset $(\Z/3\Z) \setminus \{f(y)\}$ and satisfy $\pi_3(a) + \pi_3(c) = 2\pi_3(b)$ in $\Z/3\Z$. Because $2 \equiv -1 \pmod 3$, the relation $u + w = 2v$ in $\Z/3\Z$ holds if and only if $u + v + w = 0$, which forces either $u = v = w$ or $\{u,v,w\} = \Z/3\Z$; the latter is impossible inside a $2$-element set, so $\pi_3(a) = \pi_3(b) = \pi_3(c)$. Since $\gcd(3,m) = 1$, the Chinese Remainder Theorem isomorphism $\Z/(3m)\Z \cong \Z/m\Z \times \Z/3\Z$ gives $a = b = c$, proving (i), and counts two elements in $\pi_m^{-1}(y)$ for each $y \in A_0$, proving (ii).
+
+For (iii), $(x, x+d, x+2d)$ in the periodic lift satisfies $a + c = 2b$ modulo $3m$, so (i) forces $x \equiv x+d \pmod{3m}$, i.e., $3m \mid d$. If $d > 0$ and $3m \mid d$, then $2d \ge 6m$, so $(x, x+d, x+2d)$ cannot lie inside an interval of length $\le 6m$.
+\end{proof}
+
+Specializing Theorem~\ref{thm:t4-2a} to $m = 37$ and $A_0$ from \eqref{eq:A0} yields $4 \times 3^{10}$ (or $4 \times 3^9 = 78{,}732$ up to translating $f(0) = 0$, times $111$ shifts $= 8{,}739{,}252$ total) twisted $20/111$ fiber-product supports. An important subtle finding of our audit is that naive random sampling of balanced maps fails to rule out $20/111$ via LP: exhaustive enumeration over all $4 \times 3^9 = 78{,}732$ maps discovers exactly $44$ maps on $k=27$ ($17$ at $u=1$, of which $7$ are balanced $(4,3,3)$) achieving cyclic $\min_d \mathrm{hit}_{27}(d) = 2$, which satisfy exact plain LP $t^* \ge 4/3 > 1$ and exact block-$r_3$ LP $t^*_{\mathrm{blk}} = 8/7 > 1$ on $N=770$ (and $498$ maps on $k=28$ with $t^*_{\mathrm{blk}} = 9/8 > 1$ on $N=827$). Thus LP relaxations \emph{cannot} refute $20/111$.
+
+Instead, two exact combinatorial mechanisms—paired with exhaustive CDCL on all finite-window survivors—achieve a 100\% zero-loophole integer closure across all $17{,}478{,}504$ pairs:
+
+\begin{lemma}[Mod-3 Slice Depletion and Period-111 Forced-Unit $3$-AP]\label{lem:p111}
+Let $A_f \subset \Z/111\Z$ be a twisted $20/111$ fiber product with omission profile $(n_0,n_1,n_2)$ ($\sum n_c = 10$), and consider $(N,k) \in \{(770,27), (827,28)\}$.
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2em]
+  \item Each $\bmod\,3$ slice $S_c = \{x \in [0,N-1] : x \equiv c \pmod 3\}$ retains only $10 - n_c$ active $\bmod\,37$ buckets, each of length $\le \lceil \lceil N/37\rceil / 3 \rceil \in \{7,8\}$ where $r_3(7) = r_3(8) = 4$. Hence $|R \cap S_c| \le 4(10 - n_c)$.
+  \item For any step $d \le \lfloor (N - 333)/(k-1) \rfloor$ (explicitly $d \le 16$ for $(770,27)$ and $d \le 18$ for $(827,28)$), if a cyclic $k$-AP of step $d$ hits $A_f$ in at most one residue modulo $111$ (multiplicity $1$), then for \emph{every} shift $s \in \Z/111\Z$, either the interval $[0,N-1]$ contains a $0$-hit $k$-AP or it contains three consecutive translates $\{y, y+111, y+222\}$ each forced to be red—forming a forbidden red $3$-AP.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Part (i) is immediate since elements within a single $\bmod\,111$ class have no cross-class $3$-APs and at most $r_3(8) = 4$ reds per class. For (ii), if a cyclic step-$d$ $k$-AP contains a unique residue $r \in A_f$, its first integer realization in $[0,N-1]$ starts at some $a_0 \in [0,110]$, hitting $y = a_0 + t d \in [0,N-1]$. Since $a_0 + 222 + (k-1)d \le 110 + 222 + (N - 333) = N - 1$, all three translates $a_0$, $a_0 + 111$, and $a_0 + 222$ start valid $k$-APs inside $[0,N-1]$ whose unique active elements are $y$, $y+111$, and $y+222$, forcing all three red and creating a red $3$-AP of step $111$.
+\end{proof}
+
+Table~\ref{tab:closure-17m} records the complete, zero-loophole partition closing all $17{,}478{,}504$ $(u,f,s)$ triples on $(770,27)$ and $(827,28)$ (independently cross-verified on $N=770$ by both our 6-thread native \texttt{CaDiCaL~3.1.1} engine in $37.75\text{s}$ and our independent single-core custom CDCL solver in $149.74\text{s}$, and closed for the first time on $N=827$ in $569.50\text{s}$). Consequently, every pure $\bmod\,37$ coloring of $[0,769]$ ($k=27$) or $[0,826]$ ($k=28$) must satisfy the exact global pruning clause $\sum_{b=0}^{9} \mathbf{1}[m_3(b) = 3] \ge 1$. On unbalanced $(5,4,1)$ maps, Lemma~\ref{lem:p111}(i) causes $0$-conflict unit-propagation collapse on multiples-of-$3$ steps alone; on balanced $(4,3,3)$ maps, UNSAT requires combining multiple-of-$3$ and non-multiple-of-$3$ steps (minimal UNSAT core of $19$ steps, collapsing in $123$ conflicts). Lifting omitted fibers incrementally from $20/111$ to $27/111$ on a balanced $u=1$ orbit at $N=770$ exhibits a sharp exponential transition in \texttt{Kissat~4.0.2} median conflicts: $123 \to 253 \to 425 \to 926 \to 2{,}565 \to 8{,}030 \to 58{,}596 \to 561{,}823$ ($0.04\text{s} \to 18.65\text{s}$), while $28/111$ exceeds $9.8\text{M}$ conflicts.
+
+\begin{table}[t]
+\centering
+\caption{Complete zero-loophole closure of all $17{,}478{,}504$ twisted $20/111$ fiber-product triples $(u,f,s)$ on $(770,27)$ and $(827,28)$ (Tier~II, $\text{SAT}=0$, $\text{T/O}=0$). On $(770,27)$, two independent engines cross-verified the exact Stage-0 count $8{,}500{,}824$ and proved all survivors UNSAT ($37.75\text{s}$ in 6-thread \texttt{CaDiCaL~3.1.1} with reversal deduplication; $149.74\text{s}$ in 1-core custom CDCL).}
+\label{tab:closure-17m}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}l r r r r r r@{}}
+\toprule
+Target $(N,k)$ & Total $(u,f,s)$ & Stage~0 (Lemma~\ref{lem:p111}) & Fin.\ $0$-hit & Fin.\ Unit-$3$-AP & Exact CDCL & Wall Time \\
+\midrule
+$(770,27)$ (1c CDCL) & $8{,}739{,}252$ & $8{,}500{,}824$ & $23{,}150$ & $158{,}918$ & $56{,}360 / 56{,}360$ & $149.74\text{s}$ \\
+$(770,27)$ (6c CaDiCaL) & $8{,}739{,}252$ & $8{,}500{,}824$ & $11{,}740^*$ & $142{,}300^*$ & $42{,}194 / 42{,}194^*$ & $37.75\text{s}$ \\
+$(827,28)$ (1c CDCL) & $8{,}739{,}252$ & $8{,}253{,}738$ & $30{,}368$ & $263{,}480$ & $191{,}666 / 191{,}666$ & $569.50\text{s}$ \\
+\midrule
+\textbf{Combined Total} & $\mathbf{17{,}478{,}504}$ & $\mathbf{16{,}754{,}562}$ & --- & --- & \textbf{100\% UNSAT} & --- \\
+\bottomrule
+\end{tabular}
+\smallskip
+\parbox{0.94\linewidth}{\scriptsize $^*$The 6-thread \texttt{CaDiCaL~3.1.1} closer applies $x \mapsto 769-x$ reversal deduplication ($42{,}194$ mirror duplicates eliminated alongside finite $0$-hit and unit-$3$-AP pruning) before proving all $42{,}194$ unique survivors UNSAT.}
+\end{table}
+
+\subsection{Why Alternative Moduli \texorpdfstring{$M \in [41,211]$}{M in [41,211]} Fail: Three Obstruction Laws}
+Because $r_3(L)/L$ exhibits sharp local spikes at $L=5$ ($4/5=0.800$), $L=14$ ($8/14=0.571$), and $L=20$ ($9/20=0.450$), larger cyclic moduli such as $M=61$ ($L=14$, max packing product $0.1218 > 0.1058$ of $\bmod\,37$ at $N=827$) or $M \in [155,189]$ ($L=5$, product up to $0.1231$) superficially appear capable of outperforming $\bmod\,37$. An exhaustive sweep over all $M \in [31,211]$ shows that \emph{every} strict cyclic $M \in [41,211]$ fails due to three crisp obstructions:
+
+\begin{proposition}[Three Modular Obstruction Laws]\label{prop:obstructions}
+Let $A \subseteq \Z/M\Z$ be cyclically $3$-AP-free and let $d_{\max} = \lfloor (N-1)/(k-1) \rfloor$.
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2em]
+  \item \emph{(Divisor Obstruction.)} If a divisor $g \mid M$ satisfies $g \le d_{\max}$, then every step-$g$ $k$-AP lies inside a single coset $a + g\Z \subset \Z/M\Z$. Hence avoiding $0$-hit $k$-APs requires $|A| \ge g$.
+  \item \emph{(Universal $1$-Hit Death.)} Suppose $M < N/3$ and a cyclic $k$-AP of step $d \le \lfloor (N - 3M)/(k-1) \rfloor$ hits $A$ in a single residue class (multiplicity $1$). Then for \emph{every} shift $s \in \Z/M\Z$, the plain hitting LP on $[0,N-1]$ admits an explicit $3$-line Farkas certificate proving $t^* \le 2/3 < 1$ (and for any individual shift whose first realization $a_0 \in [0, M-1]$ satisfies $a_0 + 2M + (k-1)d \le N-1$, the same bound holds up to $d \le \lfloor (N-1-2M)/(k-1) \rfloor$).
+  \item \emph{(Roth--Fourier Anti-Uniformity.)} As $M$ enters the $L=5$ packing peak ($M \in [154,189]$), cyclic $3$-AP-free density drops to $|A|/M \approx 0.145$ (mean hit $\approx 3.9$) while Fourier bias drives $\min_d \mathrm{hit}_k(d) \le 1$; hitting-aware search and exact MILP find zero strict $\min_d \mathrm{hit}_k \ge 2$ supports in $M \in [112,211]$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+For (i), if $g \mid M$ and $g \le d_{\max}$, then for each $a \in \{0,\dots,g-1\}$ the progression $a + i g$ ($0 \le i < k$) fits inside $[0,N-1]$ whenever $a + (k-1)g \le N-1$ (and in particular visits only residues congruent to $a \Mod{g}$); if any coset $a + g\Z$ misses $A$, all step-$g$ $k$-APs in that coset are $0$-hit, so $A$ must intersect all $g$ cosets, forcing $|A| \ge g$. This immediately eliminates the high-packing composites $M \in \{39,52,57,58,60,63,64,81,156,189\}$.
+
+For (ii), suppose the cyclic step-$d$ $k$-AP starting at residue $r \in \Z/M\Z$ hits $A$ only at its $t$-th term ($0 \le t < k$), with residue $y_0 \equiv r + t d \pmod{M}$. Let $a_0 \in \{0,\dots,M-1\}$ satisfy $a_0 \equiv r \pmod{M}$, and set $y \coloneqq a_0 + t d$. Whenever $a_0 + 2M + (k-1)d \le N-1$ (which holds for all $a_0 \le M-1$ once $(k-1)d \le N - 3M$), all three translates $P_j = \{a_0 + j M + i d : 0 \le i < k\}$ ($j \in \{0,1,2\}$) lie in $[0,N-1]$ and intersect the periodic lift of $A$ exclusively at $y + j M$. Any LP solution achieving hitting value $t$ must therefore satisfy $x_y \ge t$, $x_{y+M} \ge t$, and $x_{y+2M} \ge t$. Summing these three inequalities against the single red $3$-AP constraint $x_y + x_{y+M} + x_{y+2M} \le 2$ yields $3t \le 2$, i.e., $t \le 2/3 < 1$. Part~(iii) summarizes our exhaustive MILP and hitting-aware search across $M \in [112,211]$.
+\end{proof}
+
+Combining Proposition~\ref{prop:obstructions} with exact Dantzig--Wolfe LP (\S\ref{sec:csp-dw}), \texttt{Engine~H1-v4}, and \texttt{Kissat~4.0.2} closed $31/31$ strict cyclic supports in $M \in [41,111]$ ($12/31$ via zero-branching DW-LP duals $t^* \in [0.8889, 0.9524] < 1$, including $13/61$ dying in $0.04\text{s}$), $41/41$ low-density almost-cyclic packing peaks in $M \in [47,181]$ ($0.04\text{s}$--$0.42\text{s}$ each), and $6$ additional $M \in \{35,47,53\}$ belt supports ($78/146$ audited beyond-$\bmod\,37$ manifolds proved exact UNSAT). Testing relaxed even moduli $M = 2m$ (allowing half-step pairs $\{x, x+m\}$ to merge into step-$m$ buckets) revealed that every high-hitting optimum collapses $100\%$ into fully merged pairs (exact lifts of $\bmod\,m$, rediscovering $M=31$ from $M=62$).
+
+Relaxing strict $3$-AP-freeness to ultra-low modular $3$-AP count $T_{\mathrm{mod}} \in \{2,\dots,6\}$ reveals a ``Golden Prime Belt'' $M \in \{31,41,43\}$ (\texttt{9/31}, \texttt{10/31}, \texttt{11/41}, \texttt{12/43}) with high LP slack $t^*_{\mathrm{blk}} \in [2.11, 2.74]$ ($10/31$ achieves $\min_d \mathrm{hit} = 7$ and $t^*_{\mathrm{blk}} = 2.7391$); however, GPU/CPU SLS across $\sim 8.8\text{B}$ flips shows that even $T_{\mathrm{mod}} = 2$ cross-class modular $3$-APs collapse integer packing entropy, stalling all $M \in \{31,41,43\}$ belts decisively at $\mathrm{best} \in [11, 19]$. Non-periodic alternatives—detuned quasi-crystal Bohr sets, base-$b$ digit-restricted sets ($\min_d \mathrm{hit} = 0$ at $d=1$), and discrete $2$D Behrend/Cao torus shells—similarly fail due to severe $3$-AP entanglement ($\mathrm{deg}_3 \in [39,46]$) or zero-hit gaps. Table~\ref{tab:beyond-mod37} summarizes the complete beyond-$\bmod\,37$ classification across all four structural tiers.
+
+\begin{table}[t]
+\centering
+\caption{Synthesis of beyond-modulus-$37$ manifold families on $(N,k) \in \{(770,27),(827,28)\}$, uniting algebraic LP predictions (Tier~II), exact SAT/CSP verdicts (Tier~II), and $\sim 29\text{B}$-flip RTX~5090 SLS falsification (Tier~III).}
+\label{tab:beyond-mod37}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X r r l l l@{}}
+\toprule
+Manifold Family & $\mathrm{nv}$ & $t^*_{\mathrm{blk}}$ & Exact SAT/CSP Verdict & GPU SLS Floor & Final Status \\
+\midrule
+Strict $M \in [41,211]$ \& low-dens.\ $[47,181]$ & 168--207 & 0.89--2.27 & \textbf{72/72 UNSAT} ($0.04$--$0.42\text{s}$) & Pruned & \textbf{Closed (UNSAT)} \\
+Tier~1 $M \in \{35,47,53\}$ ($T_{\mathrm{mod}} \in [4,11]$) & 210--258 & 1.85--2.30 & \textbf{6/6 UNSAT} ($0.08$--$3.05\text{s}$) & Pruned & \textbf{Closed (UNSAT)} \\
+Tier~1 Prime Belt $9/31, 10/31, 11/41, 12/43$ & 207--265 & 2.11--2.74 & Survived $8$--$30\text{s}$ CDCL & $\mathrm{best}=11$--$19$ & \textbf{Entropy collapse} \\
+Tier~3 Midpoint $\bmod\,37$ seams ($x_0 \approx N/2$) & 208--226 & 1.67 & Mid-cuts UNSAT ($0.23$--$3.65\text{s}$) & $\mathrm{best}=33$ & \textbf{Closed / dead} \\
+Tier~3 Near-Edge $W=74$ seams ($\Delta\mathrm{nv}=0$) & 208, 224 & 2.16, 2.38 & Survived $30\text{s}$ CDCL & $\mathrm{best}=2, 4$ & $16\times$ better; sub-basin \\
+Tier~2 CRT Super-Fibers ($31/111, 21/74, 32/111$) & 215--245 & 2.23--2.55 & Survived $20\text{s}$ CDCL & $\mathrm{best}=1$--$2$ & Active $\bmod\,37$ basin \\
+Tier~4 \texttt{edge148} $\MIN$, $11/37$, $12/37$ ($c=1$) & 216--298 & 2.25--2.73 & Survived CDCL; $826$ in $6.7\text{s}$ & $\mathrm{best}=1$ ($1.0\text{s}$) & \textbf{Unique alive basin} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Sparse-Defect Geometry (\texttt{edge148}, \texorpdfstring{$\MIN$}{MIN4} Pair Law) and Near-Edge Bucket-Split Algebra}
+A striking empirical discovery from our audit of all twenty-one published $k=25\dots 45$ certificates (Table~\ref{tab:world-records}) is that genuine outliers are \emph{not} restricted to the first block (\texttt{edge37}, $[0,36] \cup [N-37,N-1]$): in Roland's December~2026 records, $k=31$ places $\MIN$ outliers at $[46,124]$ and $k=33$ at $[71]$ (Buehler: $[66]$)—all inside blocks $1$--$4$ (\texttt{edge148}, distance $\delta < 148$ from either endpoint). Computing the exact integer $3$-AP conflict degree $\deg_3(x)$ against pure $\bmod\,37$ and tight $k$-AP coverage $\mathrm{TightCov}(x)$ explains this law from first principles (Table~\ref{tab:edge148}): an element $x \in \MIN(A)$ participates in $3$ endpoint modular relations with $A$ (contributing $\approx 3N/74 \approx 31$--$35$ integer $3$-APs, nearly constant in $\delta$) plus $1$ midpoint modular relation whose realizations grow linearly as $\approx \delta/37$ ($+2$ per block). Moving from \texttt{edge37} into blocks $2$--$4$ (\texttt{edge148} $\setminus$ \texttt{edge37}) therefore \emph{quadruples} bottleneck $k$-AP coverage ($32 \to 130$ on $770$, $48 \to 196$ on $827$) at a cost of only $+2$ to $+6$ extra $3$-APs, while avoiding the interior's symmetric two-sided entanglement ($\deg_3 = 46$--$57$).
+
+\begin{table}[t]
+\centering
+\caption{Exact integer $3$-AP conflict degree $\deg_3(x)$ against pure $\bmod\,37$ vs.\ tight $k$-AP coverage $\mathrm{TightCov}(x)$ ($\mathrm{hit} \le \min_d\mathrm{hit} + 1$) by distance $\delta$ from either boundary, explaining the empirical blocks $1$--$4$ (\texttt{edge148}) $\MIN$ outlier law.}
+\label{tab:edge148}
+\footnotesize
+\begin{tabular}{@{}l r r r | r r r | r@{}}
+\toprule
+& \multicolumn{3}{c|}{$(N,k)=(770,27)$ ($\MIN$)} & \multicolumn{3}{c|}{$(N,k)=(827,28)$ ($\MIN$)} & Non-$\MIN$ $\deg_3$ \\
+Boundary Zone & $\deg_3$ & TightCov & Cov/$\deg_3$ & $\deg_3$ & TightCov & Cov/$\deg_3$ & ($770$ / $827$) \\
+\midrule
+\texttt{edge37} $[0,36]$ & 31.78 & 32.0 & 1.01 & 34.67 & 48.0 & 1.38 & 37.97 / 41.19 \\
+Block~2 $[37,73]$ & 34.33 & 76.3 & 2.22 & 37.00 & 111.1 & 3.00 & 43.08 / 45.31 \\
+Block~3 $[74,110]$ & 35.78 & 103.8 & 2.90 & 38.67 & 158.3 & 4.09 & 45.97 / 49.19 \\
+Block~4 $[111,147]$ & 38.33 & 130.0 & 3.39 & 41.00 & 195.9 & 4.78 & 51.08 / 53.31 \\
+Interior $[148+]$ & 45.55 & 176.5 & 3.88 & 48.98 & 281.0 & 5.74 & 65.18 / 69.59 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Three additional exact algebraic laws refine the $\bmod\,37$ neighborhood:
+\begin{itemize}[leftmargin=2em]
+  \item \textbf{$\MIN$ Pair Law.} Across all $\binom{9}{2} = 36$ pairs $\{r_1,r_2\} \subset \MIN(A_0)$, the count of mutual $(\MIN,\allowbreak\MIN,\allowbreak A_0)$ modular $3$-APs has exact distribution $\{1: 27,\, 2: 9\}$—zero pairs are mutually conflict-free. Roland's $k=45$ ($N=1649$) emergent classes $\{17,27\}$ both lie in $\MIN(5,28)$ and achieve the algebraic minimum $c=1$.
+  \item \textbf{Piecewise Seam Obstruction and Near-Edge $W=74$ Bucket-Split Capacity Jump.} Exhaustively checking all $147$ distinct affine images $A_2 \neq A_0$ in $\Z/37\Z$ gives overlap distribution $|A_0 \cap A_2| \in \{1:30,\, 2:27,\, 3:54,\, 4:36\}$ and minimum ordered cross-seam modular $3$-AP count $40 = 20+20$ ($39$ distinct $3$-APs in $A_0 \cup A_2$). Placing a seam at the midpoint $x_0 \approx N/2$ collapses $\min_d\mathrm{hit}$ below $4$ ($0/864$ hard cuts reach $\min_d\mathrm{hit} \ge 4$; $t^*_{\mathrm{blk}} = 1.6667$; GPU stalls at $\mathrm{best} = 33$). By contrast, placing an overlap-$4$ seam $W = 74$ positions from one boundary ($\mathrm{cut} = N-74$) exploits the flat plateau $r_3(20)=r_3(21)=r_3(22)=r_3(23)=9$ on the main body while activating six length-$2$ end-stubs of $100\%$ density ($r_3(2)=2$): at \emph{zero} extra variables ($\Delta\mathrm{nv}=0$), LP red capacity jumps from $90$ to $96.00$ on $N=770$ ($t^*_{\mathrm{blk}} = 2.1579 > 2.1053$) and to $100.37$ on $N=827$ ($\min_d\mathrm{hit}=5$), slashing midpoint GPU violations $16\times$ to $\mathrm{best}=2$ ($770$) and $\mathrm{best}=4$ ($827$).
+  \item \textbf{CRT Super-Fibers.} Unlike killed sub-$\bmod\,37$ fibers ($20/111$), adding $1$--$2$ sparse $\MIN$ fibers modulo $111$ or $74$ (\texttt{31/111}, \texttt{21/74}, \texttt{32/111}) lifts $t^*_{\mathrm{blk}}$ uniformly across the entire interval at $+7$ to $+14$ variables; on $N=827$ (\texttt{(2,24)}), the optimal super-fiber automatically selects $r = 27$, matching AKS14's exact \texttt{cert\_28} outlier!
+\end{itemize}
+
+% ============================================================================
+\section{Exact CDCL, High-Level Bucket-CSP, and GPU Solver Methodology}\label{sec:solvers}
+% ============================================================================
+
+To decide structured modular instances at the $770/827$ frontier and harvest new bounds for $k \ge 46$, we engineered three complementary solver families tailored to the algebraic structure of Section~\ref{sec:modular}.
+
+\subsection{Maximal Bucket Catalogs, Mod-3 Dispersion, and Prime-Implicate Negativity}
+In any cyclically $3$-AP-free modulus $M$, all red $3$-APs decouple strictly inside individual residue buckets $B_b$ of length $L_b$, while blue $k$-AP clauses are monotone upward in red. Hence every valid coloring extends to a coloring where each bucket belongs to the catalog $\mathcal{M}(L_b)$ of \emph{inclusion-maximal} $3$-AP-free subsets of $\{0,\dots,L_b-1\}$, compressing the per-bucket state space by $22\times$ ($2.6 \times 10^{13}\times$ across $10$ buckets):
+\begin{itemize}[leftmargin=2em]
+  \item $L=20$: $|\mathcal{M}(20)| = 957$ (sizes $\{6:104,\, 7:400,\, 8:451,\, 9:2\}$, $15$ \texttt{uint64\_t} words);
+  \item $L=21$: $|\mathcal{M}(21)| = 1{,}414$ (sizes $\{6:78,\, 7:426,\, 8:892,\, 9:18\}$, $23$ words);
+  \item $L=22$: $|\mathcal{M}(22)| = 2{,}245$ (sizes $\{6:46,\, 7:436,\, 8:1{,}701,\, 9:62\}$, $36$ words);
+  \item $L=23$: $|\mathcal{M}(23)| = 3{,}467$ (sizes $\{6:26,\, 7:454,\, 8:2{,}755,\, 9:232\}$, $55$ words).
+\end{itemize}
+Across $L=21$, all $18$ size-$9$ patterns satisfy $m_3 = 3$ (zero have $m_3 \le 2$), whereas $m_3 \le 2$ size-$8$ blocks have $7.4\times$ higher low-gap rate ($\mathrm{maxIntGap} \le 4$: $29.7\%$ vs.\ $4.0\%$ for $m_3 = 3$). Crucially, auditing the transition graph corrects an overly strong ``zero $1$-flip adjacency'' intuition: $10/18$ ($55.6\%$) of size-$9$ blocks on $L=21$ have $\bmod\,3$ profile $(4,4,1)$ and are $1$-flip adjacent to $m_3=2$ size-$8$ blocks (e.g., $\{0,3,8,11,12,17,18,20\} \cup \{1\}$), forming a sparse $10/300 = 3.3\%$ \emph{$1$-flip narrow neck} rather than a total $1$-flip barrier ($34/62$ on $L=22$, $116/232$ on $L=23$, $0/2$ on $L=20$).
+
+Forward subsumption cuts pure $\bmod\,37$ blue $k$-AP clauses by $64\%$ (from $\sim 5{,}429$ to $1{,}940$--$1{,}968$ on $N=770$, and from $\sim 6{,}050$ to $2{,}129$--$2{,}152$ on $N=827$, with zero width-$5$ clauses at $N=827$). Furthermore, exhaustive prime-implicate analysis over $\mathcal{M}(20)$ and $\mathcal{M}(21)$ establishes Theorem~\ref{thm:main-struct}(b): there are \emph{zero} pure-positive prime implicates of length $\le 5$ and \emph{zero} non-$3$-AP mixed prime implicates of length $\le 3$. Genuine beyond-$3$-AP bucket-maximality lemmas have length $4$--$8$, explaining why static auxiliary cardinality encodings bloat propagation whereas lazy bitboard GAC succeeds.
+
+\subsection{6-Thread Clause-Sharing \texttt{CaDiCaL~3.1.1} + IPASIR-UP Bucket-GAC}
+Static auxiliary cardinality encodings (\texttt{Sinz} sequential counters or totalizers, even with clique-clustered ordering motivated by Reeves--Heule--Bryant~\cite{ReevesHeuleBryant2026}) expand a $200$-variable modular CNF by $3\times$--$30\times$ and slow down BCP (Table~\ref{tab:cdcl-bench}). Informed by the clause-minimality principle of Anders--Codel--Heule~\cite{AndersCodelHeule2026}, we built a native C++17 6-thread in-memory \texttt{CaDiCaL~3.1.1} engine (\texttt{cadical\_pcc\_gac}) combining:
+\begin{enumerate}[leftmargin=2em]
+  \item \textbf{Zero-auxiliary-variable IPASIR-UP lazy Bucket-GAC}: an external propagator tracking bucket bitmasks over $\mathcal{M}(L_b)$ that injects minimal beyond-$3$-AP conflict clauses lazily only upon bucket-domain wipeout ($580$ cuts on $27/111$, zero auxiliary variables);
+  \item \textbf{Live short-clause sharing} (length $\le 6$ or $\le 10$) across $6$ diversified solver threads (notably fast focused restarts \texttt{--stabilize=0 --restartint=10} and blue-first phase \texttt{--phase=0 --chrono=0}).
+\end{enumerate}
+
+As shown in Table~\ref{tab:cdcl-bench}, parallel execution \emph{without} live clause sharing gives zero speedup ($11.934\text{s}$ vs.\ $9.937\text{s}$ single-core), whereas combining 6-thread live sharing with IPASIR-UP Bucket-GAC achieves \textbf{$3.65\times$} exact UNSAT speedup over \texttt{Kissat~4.0.2} (\textbf{$4.66\times$} over 6-thread no-sharing, cutting total conflicts from $1.90\text{M}$ to $494\text{k}$). Even more dramatically, on exact SAT threshold instances solved from zero knowledge, \texttt{cadical\_pcc\_gac} achieves \textbf{$>77.9\times$} speedup over plain \texttt{Kissat~4.0.2}, cracking full $208$-variable pure $\bmod\,37$ $N=769$ in $2.575\text{s}$ and reproducing AKS14's exact $N=826$ witness (\texttt{cert\_28}, symmetric difference $0$) in $0.720\text{s}$ (pinned) and $17.280\text{s}$ (unpinned $296$-variable $\bmod\,37 + \text{edge148}\,\MIN$).
+
+\begin{table}[t]
+\centering
+\caption{Controlled exact CDCL benchmarks (Tier~II): UNSAT on fiber-lifted $26/111$ and $27/111$ ($N=770$), and zero-knowledge SAT on threshold instances $N=763, 766, 769, 826$.}
+\label{tab:cdcl-bench}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l r r r r r@{}}
+\toprule
+\multicolumn{6}{c}{\emph{Part A: Exact UNSAT on $26/111$ ($\mathrm{nv}=182$) and $27/111$ ($\mathrm{nv}=189$), $N=770$}} \\
+Solver / Configuration & Cores & $26/111$ Wall & $27/111$ Wall & Speedup ($27/111$) & $27/111$ Confl. \\
+\midrule
+\texttt{Kissat~4.0.2} (plain baseline) & 1 & $1.497\text{s}$ & $9.362\text{s}$ & $1.00\times$ & $340{,}495$ \\
+Compact Totalizer + \texttt{Kissat} & 1 & $1.460\text{s}$ & $7.951\text{s}$ & $1.18\times$ & $336{,}568$ \\
+Heavy \texttt{Sinz}/\texttt{Tot} ($2\text{k}$--$6\text{k}$ aux) & 1 & $1.898\text{s}$ & $12.322\text{s}$ & $0.76\times$ & $490{,}870$ \\
+\texttt{CaDiCaL~3.1.1} plain (1c) & 1 & $1.908\text{s}$ & $9.937\text{s}$ & $0.94\times$ & $328{,}452$ \\
+\texttt{CaDiCaL~3.1.1} 6c (NO sharing) & 6 & $2.057\text{s}$ & $11.934\text{s}$ & $0.78\times$ & $1{,}897{,}004$ \\
+\texttt{cnc\_march} (64c) + $6\times$\texttt{Kissat} & 6 & $0.877\text{s}$ & $4.105\text{s}$ & $2.28\times$ & $954{,}754$ \\
+\texttt{cad\_6c\_PCC\_sh6} (live sharing) & 6 & $\mathbf{0.442\text{s}}$ & $2.928\text{s}$ & $3.20\times$ & $596{,}563$ \\
+\texttt{cad\_6c\_PCC\_GAC1\_sh10} (Prop+Cut) & 6 & $0.606\text{s}$ & $2.829\text{s}$ & $3.31\times$ & $\mathbf{484{,}565}$ \\
+\textbf{\texttt{cad\_6c\_PCC\_GAC2\_sh10} (Lazy Cuts)} & \textbf{6} & $0.554\text{s}$ & $\mathbf{2.563\text{s}}$ & $\mathbf{3.65\times}$ & $494{,}483$ \\
+\midrule
+\multicolumn{6}{c}{\emph{Part B: Zero-Knowledge Exact SAT on Threshold Instances}} \\
+Benchmark Instance & $\mathrm{nv}$ & \texttt{Kissat} (1c) & \texttt{cad\_6c\_PCC} & Speedup & Winning Confl. \\
+\midrule
+$W(3,27)\ N=763$ pure $(5,36)$ & 205 & TO $>45.0\text{s}$ & $\mathbf{0.578\text{s}}$ & $\mathbf{>77.9\times}$ & $130\text{k}$ \\
+$W(3,27)\ N=766$ pure $(2,6)$ & 209 & TO $>20.0\text{s}$ & $\mathbf{0.759\text{s}}$ & $\mathbf{>26.4\times}$ & $170\text{k}$ \\
+$W(3,27)\ N=769$ pure $(1,36)$ & 208 & TO $>45.0\text{s}$ & $\mathbf{2.575\text{s}}$ & $\mathbf{>17.5\times}$ & $503\text{k}$ \\
+$W(3,28)\ N=826$ $(2,24)+\text{pin}(27)$ & 224 & --- & $\mathbf{0.720\text{s}}$ & --- & $169\text{k}$ ($|R|=79$) \\
+$W(3,28)\ N=826$ $(2,24)+\text{edge148}\,\MIN$ & 296 & --- & $\mathbf{17.280\text{s}}$ & --- & $1.91\text{M}$ (\texttt{cert\_28}) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{High-Level Bitboard Bucket-CSP, Dantzig--Wolfe LP, and Hub-Bucket Splitting}\label{sec:csp-dw}
+Complementing clause-level CDCL, we built two specialized exact combinatorial engines:
+\begin{enumerate}[leftmargin=2em]
+  \item \textbf{Dantzig--Wolfe Bucket-Convex-Hull LP (\texttt{Engine~H2}).} Introducing continuous convex-hull weights $\lambda_{b,p} \ge 0$ ($\sum_{p \in \mathcal{M}(L_b)} \lambda_{b,p} = 1$) coupled to binary variables via $x_{b,q} = \sum_{p \ni q} \lambda_{b,p}$ (strict cyclic) or $x_{b,q} \le \sum_{p \ni q} \lambda_{b,p}$ (exact downward-closed convex hull valid even with cross-bucket $3$-APs / \texttt{edge148} outliers) enforces the exact integer convex hull $\prod_b \conv(\mathcal{M}(L_b))$ at the root LP. While HiGHS MILP fails on pure $\bmod\,37$ due to large root slack ($t^*_{\mathrm{hull}} > 2.0$), \texttt{Engine~H2} directly produced $12/31$ zero-branching LP-UNSAT proofs ($t^* \in [0.8889, 0.9524] < 1$) on $M \in \{49,53,59,61,86\}$ in $<0.1\text{s}$ and ranked all $148$ pure $\bmod\,37$ orbits to $6$ decimal places.
+  \item \textbf{High-Level Bitboard Bucket-CSP (\texttt{Engine~H1-v4}).} Diagnostic lemma histograms in earlier prototypes showed that eager bucket bitset updates inside \texttt{enqueue()} intercepted $99.5\%$ of ordinary length-$3$ $3$-AP conflicts before two-watched-literals (2WL) propagation could fire. Deferring bucket bitset synchronization strictly \emph{until after 2WL fixpoint} on buckets with $\ge 4$ assigned bits (\emph{Lazy Beyond-$3$-AP GAC}) eliminated $100\%$ of spurious $3$-AP interceptions and emitted exclusively length $4$--$8$ beyond-$3$-AP lemmas. Combined with Glucose LBD clause deletion, semantic bucket-domain clause minimization, and Dual-Bottleneck VSIDS seeding ($1/|C|^3$ with $8\times$ boost on $d=1$ minimum-arity clauses), \texttt{Engine~H1-v4} reached $60$--$80\text{k confl/s}$, beating \texttt{Kissat~4.0.2} on \textbf{$12/12$} strict higher-modulus UNSATs ($M=41,43,47$) by \textbf{$1.62\times$--$3.72\times$} and on \textbf{$7/7$} pure $\bmod\,37$ 2-bucket Hub cubes (Table~\ref{tab:h1v4-bench}). Moreover, splitting on the $d=1$ arity-$5$ \emph{Hub-Bucket pair} $(b_1\colon r=10,\ b_2\colon r=17)$ identified by our convex-hull dual analysis accelerated 2-bucket UNSAT cubes by \textbf{$1.86\times$--$5.31\times$} compared with arbitrary $L=20$ bucket pairs.
+\end{enumerate}
+
+\begin{table}[t]
+\centering
+\caption{Head-to-head exact UNSAT benchmarks for \texttt{Engine~H1-v2/v4} vs.\ \texttt{Kissat~4.0.2} (single core, Tier~II): higher-modulus exact UNSATs ($M=41,43,47$) and pure $\bmod\,37$ $N=770$ $(u=1,s=30)$ 2-bucket Hub cubes $(b_1\colon r=10,\, b_2\colon r=17)$.}
+\label{tab:h1v4-bench}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l r r r r r@{}}
+\toprule
+\multicolumn{6}{c}{\emph{Part A: Strict Higher-Modulus Exact UNSATs ($12/12$ wins; representative subset)}} \\
+Instance & $\mathrm{nv}$ & DW-LP $t^*$ & \texttt{Kissat~4.0.2} & \texttt{Engine~H1-v2/v4} & Speedup \\
+\midrule
+$M=41\ (9/41)$ \#1 ($N=770$) & 168 & 1.3333 & $0.324\text{s}$ ($14.9\text{k}$ c) & $\mathbf{0.126\text{s}}$ (\texttt{v4}, $10.1\text{k}$ c) & $\mathbf{2.56\times}$ \\
+$M=41\ (9/41)$ \#3 ($N=827$) & 182 & 1.3333 & $1.233\text{s}$ ($45.9\text{k}$ c) & $\mathbf{0.332\text{s}}$ (\texttt{v4}, $22.1\text{k}$ c) & $\mathbf{3.72\times}$ \\
+$M=43\ (9/43)$ \#4 ($N=827$) & 175 & 1.3333 & $0.196\text{s}$ ($9.5\text{k}$ c) & $\mathbf{0.082\text{s}}$ (\texttt{v2}) & $\mathbf{2.39\times}$ \\
+$M=47\ (10/47)$ \#4 ($N=827$) & 176 & 1.3333 & $0.104\text{s}$ ($4.7\text{k}$ c) & $\mathbf{0.037\text{s}}$ (\texttt{v2}) & $\mathbf{2.81\times}$ \\
+\midrule
+\multicolumn{6}{c}{\emph{Part B: Pure $\bmod\,37$ $N=770$ $(1,30)$ 2-Bucket Hub Cubes ($7/7$ wins vs.\ \texttt{Kissat})}} \\
+Cube $(s_0,s_1)$ & Arb.\ Pair (\texttt{v3}) & \texttt{Kissat} (Hub) & \texttt{H1-v4} (GAC=1) & \texttt{H1-v4} (GAC=0) & vs.\ Kissat / Arb. \\
+\midrule
+$(6,6)$ & $1.847\text{s}$ & $1.031\text{s}$ & $1.004\text{s}$ & $\mathbf{0.995\text{s}}$ & $1.04\times$ / $1.86\times$ \\
+$(6,7)$ & $0.730\text{s}$ & $0.543\text{s}$ & $0.342\text{s}$ & $\mathbf{0.327\text{s}}$ & $1.66\times$ / $2.23\times$ \\
+$(7,7)$ & $0.643\text{s}$ & $0.457\text{s}$ & $0.296\text{s}$ & $\mathbf{0.274\text{s}}$ & $1.67\times$ / $2.35\times$ \\
+$(7,8)$ & $1.682\text{s}$ & $1.654\text{s}$ & $\mathbf{1.182\text{s}}$ & $1.326\text{s}$ & $1.40\times$ / $1.42\times$ \\
+$(8,8)$ & $8.756\text{s}$ & $6.730\text{s}$ & $3.434\text{s}$ & $\mathbf{3.094\text{s}}$ & $\mathbf{2.18\times}$ / $2.83\times$ \\
+$(8,9)$ & $4.468\text{s}$ & $1.531\text{s}$ & $1.546\text{s}$ & $\mathbf{1.343\text{s}}$ & $1.14\times$ / $3.33\times$ \\
+$(9,9)$ & $2.590\text{s}$ & $0.797\text{s}$ & $\mathbf{0.488\text{s}}$ & $0.524\text{s}$ & $1.63\times$ / $\mathbf{5.31\times}$ \\
+\textbf{Total (7/7)} & $20.716\text{s}$ & $12.743\text{s}$ & $8.292\text{s}$ & $\mathbf{7.882\text{s}}$ & $\mathbf{1.62\times}$ / $\mathbf{2.63\times}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Blackwell SM~12.0 L2-Resident GPU Architecture and the \texttt{--pinpos} Fix}
+CUDA Driver API profiling on an NVIDIA GeForce RTX~5090 Laptop GPU (Blackwell SM~12.0, $82$ SMs, $48$ warps/SM $= 3{,}936$ maximum warps, $100\,\text{KB}$ SMEM/SM, $64\,\text{MB}$ L2 cache, $24\,\text{GB}$ GDDR7) revealed why naive GPU local-search kernels plateaued at $35$--$140\,\text{Mflips/s}$: $8\,\text{B/clause}$ global state overflowed the $64\,\text{MB}$ L2 cache ($152$--$283\,\text{MB}$ working sets), $106$ registers/thread capped occupancy at $33\%$, and transcendental \texttt{\_\_expf} evaluations plus full global donor scans stalled warps. Eliminating all four bottlenecks yielded four specialized engines (Table~\ref{tab:gpu-bench}):
+\begin{itemize}[leftmargin=2em]
+  \item \textbf{\texttt{vdw\_inc\_v3} (SMEM-resident cooperative CTA):} Keeps compressed \texttt{uint16\_t} $k$-AP clause counts directly in shared memory ($239\,\text{Kflips/s/chain}$), cracking $W(3,27)\ N=769$ in $\mathbf{0.016\text{s}}$ ($63.1\times$ faster than CPU).
+  \item \textbf{\texttt{vdw\_warp\_v4} (48-warp/SM L2-resident bitboard + LUT ProbSAT / Fast-Donor \texttt{DDFW+}):} Eliminates $3$-AP clause state entirely via SMEM bitboard \texttt{redBits}, compresses $k$-AP state to $2\,\text{B/clause}$ (\texttt{uint16\_t} with bit-$15$ heavy-clause fast path) + $1\,\text{B}$ \texttt{uint8\_t} weights (shrinking working sets to $40$--$55\,\text{MB}$, 100\% L2-resident), packs $4$ independent warps per CTA with zero \texttt{\_\_syncthreads()} to hit $3{,}936$ concurrent chains ($100\%$ occupancy), uses NVRTC JIT specialization and $16$-entry SMEM power LUTs, and runs 32-sample randomized neighbor donor selection centered at CCH23's optimal $\mathrm{cspt}=0.10$ with restarts disabled on $87.5\%$ of \texttt{DDFW+} warps~\cite{CCH2023}. Peaks at $\mathbf{373.5\,\text{Mflips/s}}$.
+  \item \textbf{\texttt{vdw\_tunnel2} (3-Byte Split-LUT 2-Bucket Tunneling):} Replaces $8$--$9$ serial \texttt{\_\_ffs} iterations with $3$ branchless LUT loads and executes speculative simultaneous 2-bucket moves (flipping up to $18$ bits atomically at $0$ red $3$-APs), committing $>67{,}000$ 2-bucket tunnels at up to $12.1\,\text{M\,jumps/s}$.
+  \item \textbf{\texttt{vdw\_full\_v5} (Unconstrained $O(|R|)$ SMEM Red-List Bitboard):} Unlocks all $\mathrm{NV} = N \le 1023$ variables simultaneously with \emph{zero} $3$-AP clause tables ($\sim 148\text{k}$ clauses eliminated) by testing $3$-AP conflicts dynamically against an $O(|R| \approx 80)$ red list in SMEM (only $\sim 3$ warp iterations per flip), reaching $\mathbf{117.00\,\text{Mflips/s}}$ on Full-$770$ and $\mathbf{99.05\,\text{Mflips/s}}$ on Full-$827$.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Measured RTX~5090 (Blackwell SM~12.0) solver throughput and time-to-solution (TTS) speedups over our initial baseline GPU kernels.}
+\label{tab:gpu-bench}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l r r r@{}}
+\toprule
+Workload & Baseline & Next-Gen Engine & Speedup \\
+\midrule
+$W(3,27)\ N=766$ pure ProbSAT & $140.0\,\text{M/s}$ & $\mathbf{373.5\,\text{M/s}}$ (\texttt{vdw\_warp\_v4}, $0.056\text{s}$) & $2.67\times$ \\
+$W(3,27)\ N=770$ \texttt{edge37} ProbSAT & $74.1\,\text{M/s}$ & $\mathbf{228.2\,\text{M/s}}$ (\texttt{vdw\_warp\_v4}, 3,936w) & $3.08\times$ \\
+$W(3,27)\ N=766$ pure \texttt{DDFW+} & $35.0\,\text{M/s}$ ($0.170\text{s}$) & $\mathbf{129.4\,\text{M/s}}$ ($\mathbf{0.064\text{s}}$) & $3.70\times$ / $2.66\times$ TTS \\
+$W(3,27)\ N=769$ pure TTS & $1.01\text{s}$ (CPU) & $\mathbf{0.016\text{s}}$ (\texttt{vdw\_inc\_v3}, 1.94M flips) & $63.1\times$ TTS \\
+$W(3,28)\ N=827$ \texttt{min4\_e148} ProbSAT & $100\,\text{M/s}$ (\texttt{e37}) & $\mathbf{199.0\,\text{M/s}}$ (\texttt{vdw\_warp\_v4}, wider mask) & $1.99\times$ \\
+$W(3,27)\ N=770$ Block Jumps & $9.8\,\text{M/s}$ (1-blk) & $\mathbf{16.9\,\text{M/s}}$ pure / $12.1\,\text{M/s}$ (+2-blk) & $1.72\times$ \\
+$W(3,27)$ Full $N=770$ (all $770$ vars) & $\sim 50.0\,\text{M/s}$ & $\mathbf{117.00\,\text{M/s}}$ (\texttt{vdw\_full\_v5}) & $2.34\times$ \\
+$W(3,28)$ Full $N=827$ (all $827$ vars) & $\sim 50.0\,\text{M/s}$ & $\mathbf{99.05\,\text{M/s}}$ (\texttt{vdw\_full\_v5}) & $1.98\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{The $d=37$ Two-Cycle Trap and \texttt{--pinpos}.}
+For $k \ge 38$, witness lengths satisfy $N > 37(k-1)$, so every non-$A$ residue $r \in \Z/37\Z$ forms at least one monochromatic blue $k$-AP of step $d = 37$ and therefore requires at least one red outlier $p \equiv r \pmod{37}$. Under unpinned ProbSAT, such an outlier $p$ has $\mathrm{brk}_K(p) = 1$ while its $A_0$ $3$-AP partners have $\mathrm{brk}_K \in [3,8]$, inducing an indefinite 2-cycle oscillation ($p$ red $\leftrightarrow$ $p$ blue) stuck at $\mathrm{viol}_K = 1$. Adding a permanent low-conflict red pin (\texttt{--pinpos P}, choosing $p$ with minimum $3$-AP degree $c_3 \in \{1,2\}$) eliminates the 2-cycle outright and immediately upgraded four of our five $W(3,46\dots 50)$ bounds in $0.62\text{s}$--$0.71\text{s}$ each (\S\ref{sec:records}).
+
+% ============================================================================
+\section{Exact and Empirical Landscape of \texorpdfstring{$W(3,27)=770$}{W(3,27)=770} and \texorpdfstring{$W(3,28)=827$}{W(3,28)=827}}\label{sec:landscape}
+% ============================================================================
+
+We synthesize our Tier~II exact dual/LNS evidence and Tier~III empirical exploration on the two open AKS14 conjectures $W(3,27)=770$ and $W(3,28)=827$.
+
+\subsection{All-\texorpdfstring{$148$}{148} Pure \texorpdfstring{$\bmod\,37$}{mod 37} Convex-Hull Duals, \texorpdfstring{$u=2$}{u=2} Chirality, and the \texorpdfstring{$769 \to 770$}{769 to 770} Cliff}
+Two independent implementations (a direct block convex-hull LP solver and the Dantzig--Wolfe solver \texttt{Engine~H2}) computed the exact fractional hitting slack $t^*_{\mathrm{hull}}$ over $\prod_{b=0}^{9}\conv(\mathcal{M}(L_b))$ across all $74$ reversal-inequivalent pure $\bmod\,37$ orbits for both $N=770$ and $N=827$, agreeing to $6$ decimal places on all $148$ orbits:
+\begin{itemize}[leftmargin=2em]
+  \item \textbf{Zero LP Pruning:} $t^*_{\mathrm{hull}} \in [2.007722,\, 2.082793]$ on $N=770$ and $[2.316627,\, 2.344594]$ on $N=827$ ($0/148$ LP-pruned), proving rigorously that exact combinatorial search is required to decide pure $\bmod\,37$.
+  \item \textbf{Exact Dual Mechanism of the $769 \to 770$ Cliff and $u=2$ Dominance:} Plain sub-interval $t^*_{\mathrm{blk}}$ is completely flat ($40/19 = 2.105263$) across all $74$ orbits at $N=770$, whereas $t^*_{\mathrm{hull}}$ cleanly separates them: \emph{all ten} of the top-$10$ highest-slack orbits have multiplier $u=2$ ($\#1\ (2,13)\colon 2.0828$, $\#2\ (2,12)\colon 2.0827$, $\#3\ (2,11)\colon 2.0823$, and max-entropy $\#10\ (2,7)$ with ten $L=21$ buckets), while \emph{all five} bottom tightest orbits have $u=1, s \in \{29,\dots,33\}$ ($2.0077$, $t_{s\le 8} = 40/21 = 1.9048$). On the winning $N=769$ orbit $(1,36)$, stepping from $769 \to 770$ causes \textbf{$100.0\%$ of all dual weight} to collapse onto step $d=1$ ($97.6\%$ arity-$5$ $27$-APs, up from $75.8\%$ at $769$). By contrast, $u=2$ rotates the largest consecutive gaps of $A_0$ off $d=1$, dispersing dual pressure across $d \in \{2\,(45.4\%),\, 5\,(13.9\%),\, 8\,(9.3\%),\, 6\,(8.1\%)\}$ with only $3.5\%$ on $d=1$. Even at the fractional convex-hull optimum, every bucket demands $8.05$--$8.49$ reds ($\sum x_i = 82.62$), forcing multiple buckets into the sparse $18$-pattern ($L=21$) or $2$-pattern ($L=20$) size-$9$ manifold.
+  \item \textbf{Density-vs.-Entropy Lock on $N=827$ and Universal Magic $\MIN$ Outlier:} Because $r_3(22)=r_3(23)=9$, $L=22$ buckets have higher density ($9/22 = 0.4091$) than $L=23$ ($9/23 = 0.3913$), so $t^*_{\mathrm{hull}}$ peaks when $\#L_{23} \in \{1,2\}$ (e.g., $(1,33)\colon 2.3446$ and $(2,18\dots 21)\colon 2.3427$). An independent blind $74$-orbit \texttt{probsat} heatmap under \texttt{min4\_e148} ($740\text{M}$ flips + $280\text{M}$ no-restart \texttt{DDFW+} flips) locked 100\% onto this $\#L_{23} \in \{1,2\}$ peak while revealing stark \textbf{$u=2$ chiral dominance}: $13/37$ $u=2$ orbits hit $\mathrm{best}=1$ versus $0/37$ $u=1$ orbits (peaking at $(2,16)$ with $1{,}836{,}398/10\text{M} = 18.4\%$ hits at $\mathrm{viol}=1$, $(2,21)$ with $1.10\text{M}$, and $(2,22)$ with $910\text{k}$; even after $35\text{M}$ no-restart \texttt{DDFW+} flips, $(1,33)$ stalled at $\mathrm{best}=2$). Across nearly every $u=2$ basin on $N=825$--$827$, the solver independently selected the same relative $\MIN$ outlier $r \equiv s+3 \pmod{37}$ ($m=20 \in \MIN(A_0)$) at left-edge position $x = s+3$. Using \texttt{min4\_e148}, we also discovered a distinct new $N=826$ witness with $|R|=80$ ($6.7\text{s}$ from random initialization, $>1{,}400\times$ faster than our initial GPU \texttt{edge37} solver, distinct from AKS14's $|R|=79$ \texttt{cert\_28}).
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Selected extremes from the exact 148-orbit Block Convex-Hull LP ($t^*_{\mathrm{hull}}$, cross-verified to $6$ decimals between two independent solvers, Tier~II) and the blind 74-orbit \texttt{min4\_e148} empirical heatmap on $N=827$ (Tier~III).}
+\label{tab:orbit-duals}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{}l l r r r r >{\raggedright\arraybackslash}X@{}}
+\toprule
+Target & Orbit $(u,s)$ & $\mathrm{nv}$ (long bkts) & $h_{\min}$ & $t^*_{\mathrm{hull}}$ & $t_{s\le 8}$ & Dual / Empirical Role \\
+\midrule
+$N=770, K=27$ & $(2,13)$ & 208 (8) & 148 & $\mathbf{2.0828}$ & 2.0320 & \#1 peak $t^*_{\mathrm{hull}}$ ($d=1$ dual only $3.5\%$) \\
+$N=770, K=27$ & $(2,12)$ & 208 (8) & 148 & 2.0827 & $\mathbf{2.0358}$ & \#2 $t^*_{\mathrm{hull}}$; peak $t_{s\le 8}$ \& $t_{m_3\le 2}$ \\
+$N=770, K=27$ & $(2,7)$ & \textbf{210 (10)} & \textbf{144} & 2.0766 & 2.0273 & Max size-$9$ entropy ($10$ buckets of $L=21$) \\
+$N=770, K=27$ & $(1,36)$ & 208 (8) & 150 & 2.0355 & --- & $N=769$ winner; \textbf{100\% dual collapses on $d=1$} \\
+$N=770, K=27$ & $(1,29\dots 33)$ & 206--207 (6--7) & 152--153 & $\mathbf{2.0077}$ & 1.9048 & Bottom-5 tightest; best CnC UNSAT targets \\
+\midrule
+$N=827, K=28$ & $(1,33)$ & 221 (1) & 2,675 & $\mathbf{2.3446}$ & 2.1698 & \#1 $t^*_{\mathrm{hull}}$; stalled $\mathrm{best}=2$ ($35\text{M}$ \texttt{DDFW+}) \\
+$N=827, K=28$ & $(2,16)$ & 222 (2) & 2,651 & 2.3342 & --- & \textbf{\#1 empirical} ($1.84\text{M}/10\text{M}$ hits1; out $[19]$) \\
+$N=827, K=28$ & $(2,21)$ & 222 (2) & 2,651 & 2.3427 & 2.1660 & \#2 empirical ($1.10\text{M}$ hits1; out $[24]$) \\
+$N=827, K=28$ & $(2,24)$ & 224 (4) & 2,637 & 2.3256 & --- & \texttt{cert\_28} ($N=826$) orbit; $117\text{k}$ hits1; out $[27]$ \\
+$N=827, K=28$ & $(2,6)$ & 225 (5) & \textbf{2,627} & $\mathbf{2.3166}$ & 2.1281 & Min $t^*_{\mathrm{hull}}$, min $h_6$, high size-$9$ entropy \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Exact LNS Rigidity (\texorpdfstring{$14{,}785$}{14,785} UNSATs) and Unconstrained Spontaneous Crystallization}
+Across three independent exact CDCL campaigns (Tier~II), we certified \textbf{$14{,}785$ exact \texttt{Kissat} LNS UNSAT proofs} surrounding AKS14's \texttt{cert\_27} ($N=769$), \texttt{cert\_28} ($N=826$), our new $|R|=80$ $N=826$ witness, and $41$ distinct $N=827$ and $N=770$ $\mathrm{best}=1$ basins (up to $|R|=84$ with $4$ size-$9$ buckets):
+\begin{itemize}[leftmargin=2em]
+  \item $674/674$ slices ($0$ timeouts, $14.1\text{s}$ total) on \texttt{cert\_27} $\to 770$ and \texttt{cert\_28} $\to 827$, reaching $7$ free $\bmod\,37$ buckets $+$ all $72$ \texttt{edge148} $\MIN$ positions, $5$ free buckets $+$ all non-modular positions, and unconstrained $500$-wide spatial windows $[0,500)$ / $[270,770)$;
+  \item $1{,}921/1{,}950$ slices ($0$ timeouts on all $5/6/7$-bucket runs; $29$ timeouts strictly on $8$-bucket cuts), including $780/780$ exact UNSATs freeing $5$--$7$ interior buckets plus \emph{all $74$--$148$ raw unrestricted boundary integers} (simultaneously subsuming all near-edge phase shifts) and $6$ buckets plus all $198$ full-$N$ $\MIN$ positions;
+  \item $12{,}190/12{,}190$ slices ($0$ timeouts) across $41$ distinct $N=827$ $\mathrm{best}=1$ basins, including $4$-bucket $+$ full unrestricted $827$-variable interior repair and $7$-bucket pure cuts fixing only $3$ of $10$ buckets.
+\end{itemize}
+In addition, $47$ curated high-slack manifolds (\texttt{11/37+e37}, \texttt{32/111}, \texttt{21/74}, \texttt{8/31}, near-edge $W=74$, \texttt{edge148} $\MIN$, pinned $u=2$ orbits) were swept for $\sim 150\text{M}$ 6-thread \texttt{cadical\_pcc\_gac} conflicts ($>15\times$ the conflicts required to crack $N=826$ and $>5\times$ those required for $N=769$) with zero SAT witnesses.
+
+On the empirical side (Tier~III), cumulative GPU/CPU exploration exceeded \textbf{$255$ billion GPU flips} (including $>70\text{B}$ modular and beyond-modular flips, $6.69\text{B}$ $12/37$ minimum-conflict pair flips, and $\mathbf{13.40\text{B}}$ fully unconstrained $\mathrm{NV}=N$ flips via \texttt{vdw\_full\_v5}) plus $>1.6\text{B}$ CPU SLS flips and $6.8\text{B}$ block jumps ($>67{,}000$ committed 2-bucket tunnels). Most strikingly, even \emph{pure-random fully unconstrained} \texttt{Full-770} chains spontaneously crystallized into pure $\bmod\,37$ ($\text{mod37\_outs} = 0$, $\mathrm{best} = 1$) within \textbf{$0.49\text{s}$}, confirming $\Z/37\Z$ as a global thermodynamic attractor across all $770$ (and $827$) variables.
+
+\begin{remark}[Epistemic Boundary]\label{rem:not-a-proof}
+Although the convergence of exact $17.48\text{M}$ $20/111$ closure, $78$ beyond-$\bmod\,37$ exact kills, $14{,}785$ exact LNS UNSAT proofs, spontaneous unconstrained crystallization, and $>255\text{B}$ GPU flips provides compelling computational evidence in favor of AKS14's conjectures $W(3,27)=770$ and $W(3,28)=827$, \emph{stochastic local search and bounded-budget CDCL/LNS failures do not constitute mathematical proofs}. Full global resolution of $W(3,27)$ and $W(3,28)$ remains open.
+\end{remark}
+
+% ============================================================================
+\section{Certified Lower Bounds \texorpdfstring{$W(3,46\dots 50)$}{W(3,46..50)} and Pure-Kernel \Lean~4 Verification}\label{sec:records}
+% ============================================================================
+
+\subsection{Five First-Ever Certified Lower Bounds (\texorpdfstring{$k=46\dots 50$}{k=46..50})}
+As of December~26, 2026, a cross-check across OEIS \texttt{A007783}/\texttt{A171081}~\cite{OEIS_A007783}, the Palomar Registry API, Zenodo (\texttt{21943191}, \texttt{25171800}, \texttt{25447538})~\cite{Roland2026a,Roland2026b}, the \texttt{TACAS-24} solve archive~\cite{TaSSAT2024}, \texttt{FormalConjectures/14.lean}, and arXiv \texttt{math.CO} revealed no earlier published lower bounds for $W(3,k)$ at $k \ge 46$. Deploying \texttt{vdw\_warp\_v4} with our $d=37$ boundary activator and \texttt{--pinpos} killer-sniper pin (\S\ref{sec:solvers}), we harvested and tightened five consecutive first-ever lower bounds for $W(3,46)$ through $W(3,50)$. Four of the five initial records were further improved by $+2$, $+6$, $+2$, and $+2$ in a second refinement pass via \texttt{--pinpos} in under one second each (Table~\ref{tab:five-records}). Every witness file (canonical length-$N$ ASCII \texttt{0}/\texttt{1} string, \texttt{1}=red, \texttt{0}=blue) passed both independent Python brute-force verification and full \Lean~4.36.0 kernel verification.
+
+\begin{table}[t]
+\centering
+\caption{Five first-ever \Lean~4.36.0 kernel-certified lower bounds for $W(3,46\dots 50)$ (Tier~I; zero \texttt{sorry}, zero \texttt{native\_decide}). All five sit on $\bmod\,37$ ($u=35$) with $17$--$21$ boundary/$d=37$ outliers ($5$--$8$ in $\MIN$). SHA-256 prefixes match the canonical length-$N$ witness files.}
+\label{tab:five-records}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}r r r r l r l@{}}
+\toprule
+$k$ & Certified Bound & $N_{\mathrm{valid}}$ & $|R|$ (\%) & $\bmod\,37$ Anatomy ($u,s$; core + outs) & Solve Time & \Lean~4 Theorem / SHA-256 \\
+\midrule
+46 & $W(3,46) \ge 1684$ & 1683 & 108 (6.42\%) & $(35,6)$: $90/108 + 18$ outs ($6$ $\MIN$) & $1.17\text{s}$ & \texttt{W\_3\_46\_gt\_1683} / \texttt{3a4de6ca7601} \\
+47 & $W(3,47) \ge 1726$ & 1725 & 112 (6.49\%) & $(35,2)$: $94/112 + 18$ outs ($5$ $\MIN$) & $0.62\text{s}$ & \texttt{W\_3\_47\_gt\_1725} / \texttt{e1066758760c} \\
+48 & $W(3,48) \ge 1762$ & 1761 & 118 (6.70\%) & $(35,34)$: $101/118 + 17$ outs ($5$ $\MIN$) & $0.71\text{s}$ & \texttt{W\_3\_48\_gt\_1761} / \texttt{9e5277cefa8f} \\
+49 & $W(3,49) \ge 1802$ & 1801 & 120 (6.66\%) & $(35,25)$: $102/120 + 18$ outs ($8$ $\MIN$) & $0.69\text{s}$ & \texttt{W\_3\_49\_gt\_1801} / \texttt{cddc3c0482c2} \\
+50 & $W(3,50) \ge 1844$ & 1843 & 120 (6.51\%) & $(35,19)$: $99/120 + 21$ outs ($7$ $\MIN$) & $0.69\text{s}$ & \texttt{W\_3\_50\_gt\_1843} / \texttt{0350da92f3d1} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Pure-Kernel Shifted-\texttt{Nat} Bitmask Bridge and \Lean~4 Certificates}
+To certify any witness coloring of length $N$ inside \Lean~4 without trusting compiled code (\texttt{native\_decide}) or external SAT checkers (\texttt{bv\_decide}), we formalize a $147$-line pure-kernel bitmask engine (\texttt{VdWBitmaskEngine} / \texttt{VdWLowerBounds.BitmaskEngine}) matching the Palomar Registry standard~\cite{MelQiao2026,Roland2026a,Roland2026b}. Given a red bitmask $R \in \N$ encoding color $0$ (red) at bit $n-1$ for $1 \le n \le N$ and color $1$ (blue) elsewhere, let $B \coloneqq (2^N - 1) \oplus R$. The boolean checkers verify
+\[
+  \bigwedge_{d=1}^{\lfloor (N-1)/2 \rfloor} \Bigl(R \mathbin{\&} (R \gg d) \mathbin{\&} (R \gg 2d) = 0\Bigr), \qquad
+  \bigwedge_{d=1}^{\lfloor (N-1)/(k-1) \rfloor} \left(\bigwedge_{i=0}^{k-1} (B \gg i d) = 0\right).
+\]
+Our kernel-verified soundness theorem \texttt{VdWBitmaskEngine.}\allowbreak\texttt{refute\_good\_of\_bitmask} (together with its Palomar-interface lift \texttt{VdWLowerBounds.}\allowbreak\texttt{W\_gt\_of\_bitmask}, bridged to \texttt{Green14.W} via \texttt{VdWLowerBounds.Definitions} and Mathlib's Hales--Jewett result in \texttt{Combinatorics.Line}) proves by structural induction on $d$ and $i$ that passing both boolean checks implies $W(3,k) > N$. Because \Lean~4's GMP kernel evaluates \texttt{Nat} bitwise shifts and conjunctions natively during \texttt{decide +kernel}, verifying a $700$-bit $(3,27)$ witness takes only \textbf{$0.913\text{s}$} inside the pure kernel with axiom footprint \texttt{[propext]}. All five world-record bounds in Table~\ref{tab:five-records} are compiled and audited in \texttt{lean\_pkg/} (Palomar entry surface \texttt{Challenge.lean}/\texttt{Solution.lean}, total $18$-module sequential build $174.94\text{s}$ with $0$ warnings; independently checked in $0.148\text{s}$ by \texttt{reproduce/}\allowbreak\texttt{verify\_witnesses.py}) both as \texttt{Green14.}\allowbreak\texttt{W\_3\_46\_gt\_1683} through \texttt{Green14.}\allowbreak\texttt{W\_3\_50\_gt\_1843} ($7.23\text{s}$--$9.05\text{s}$ per certificate module, with avoiding-coloring witnesses \texttt{existsAvoidColoring\_3\_*}, refutations \texttt{not\_good\_3\_*}, and conjunction \texttt{MixedVdWResults.}\allowbreak\texttt{world\_records\_}\allowbreak\texttt{W\_3\_46\_to\_50}) and as zero-Mathlib standalone kernel certificates in \texttt{VdWLowerBounds/}\allowbreak\texttt{StandaloneKernelCerts.lean} (\texttt{VdWStandalone.}\allowbreak\texttt{W\_3\_46\_gt\_1683\_cert} through \texttt{W\_3\_50\_gt\_1843\_cert}), which verify all five bounds simultaneously in \textbf{$3.97\text{s}$} ($\approx 0.79\text{s}$ per certificate) under bare \texttt{lean} without loading Mathlib.
+
+\subsection{\Lean~4.36.0 Reusable Theory Modules and Independent Stage-2 Audit}
+All four theoretical results of Sections~\ref{sec:barriers} and~\ref{sec:modular} (\texttt{T2}, \texttt{T2-EXT}, \texttt{T3}, \texttt{T4-2a}) together with the bitmask bridge (\texttt{T1}) and the five world-record certificates were formalized as standalone pure-Mathlib modules under the pinned toolchain \texttt{leanprover/lean4:v4.36.0} (Mathlib revision \texttt{fc4f59e5}) and unified under the single entry points \texttt{Results.lean} and \texttt{Audit.lean}. Every module passed a two-stage verification gate: (1)~a $16$-pattern static guard confirming zero occurrences of \texttt{sorry}, \texttt{admit}, \texttt{axiom}, \texttt{native\_decide}, \texttt{bv\_decide}, \texttt{unsafe}, \texttt{implemented\_by}, \texttt{@[extern]}, \texttt{opaque}, or custom elaborators, alongside $1$-to-$1$ \texttt{\#check} and \texttt{\#print axioms} auditing of all $53$ public theory theorems and all $21$ world-record/bridge theorems via \texttt{Audit.lean} (zero \texttt{sorryAx}, zero \texttt{Lean.ofReduceBool}); and (2)~an independent non-author Stage-2 natural-language-to-\Lean~4 translation audit with zero-trust fresh from-source recompilation and adversarial consumer smoke tests. Notably, the Stage-2 audit caught and repaired an over-strong packing hypothesis in \texttt{SA2PSDBarrier.sa2psd\_packing\_feasible} (Remark~\ref{rem:l720}), subsequently certifying instantiation on real $W(3,3)=9$, $L=8$, $r_3(8)=4$ across all $j \in \mathrm{Fin}\,9$. Table~\ref{tab:lean-audit} summarizes all verified \Lean~4 modules and their primary formal declarations.
+
+\begin{table}[t]
+\centering
+\caption{Summary of \Lean~4.36.0 kernel-verified modules (Tier~I; zero \texttt{sorry}, zero warnings, all axioms $\subseteq \{\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}\}$, independent Stage-2 faithfulness audit \texttt{PASS}).}
+\label{tab:lean-audit}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\textwidth}{@{}l r r l >{\raggedright\arraybackslash}X@{}}
+\toprule
+Module (Theorem) & Lines & Thms & Build / SHA-256 (12-hex) & Key Public Declarations \\
+\midrule
+\texttt{VdWLowerBounds} / \texttt{Solution} & 1,009 & 21 & $3.97\text{s}^\dagger$ / \texttt{c692814fbfab} & \texttt{Green14.W\_3\_46\_gt\_1683}\dots\texttt{W\_3\_50\_gt\_1843}, \texttt{StandaloneKernelCerts}, \texttt{world\_records\_W\_3\_46\_to\_50} \\
+\texttt{VdWBitmaskEngine} (\texttt{T1}) & 147 & 7 & $0.913\text{s}^*$ / \texttt{ae482a2aebd5} & \texttt{refute\_good\_of\_bitmask}, \texttt{noRedAP3Aux\_sound} \\
+\texttt{DirichletHittingGap} (\texttt{T3}) & 461 & 11 & $14.72\text{s}$ / \texttt{60ce143c1177} & \texttt{dirichlet\_hitting\_spectral\_gap\_Icc}, \texttt{\_of\_no\_blue\_AP}, \texttt{\_sharp\_example} \\
+\texttt{TwistedFiberProduct} (\texttt{T4-2a}) & 243 & 10 & $16.31\text{s}$ / \texttt{dda0e2ea7c57} & \texttt{twistedFiberProduct\_cyclicAP3Free}, \texttt{\_card}, \texttt{mod37\_twistedFiberProduct\_spec} \\
+\texttt{BernoulliBarrier} (\texttt{T2}) & 354 & 14 & $17.22\text{s}$ / \texttt{2423af68b8e5} & \texttt{bernoulliMomentMatrix\_posDef}, \texttt{sa2DiagNegCut\_nonneg\_of\_binary}, \texttt{\_bernoulli\_neg} \\
+\texttt{SA2PSDBarrier} (\texttt{T2-EXT}) & 821 & 18 & $18.52\text{s}$ / \texttt{db0e89365a13} & \texttt{sa2\_kAP\_all\_feasible}, \texttt{sa2psd\_momentMatrix\_posSemidef}, \texttt{\_nullvec}, \texttt{\_packing\_feasible} \\
+\bottomrule
+\end{tabularx}
+\smallskip
+\parbox{\textwidth}{\scriptsize $^\dagger$Bare \texttt{lean} verification time ($3.97\text{s}$, $3.55\text{s}$ under Lake) for all five zero-Mathlib certificates combined in \texttt{StandaloneKernelCerts.lean} (SHA-256 \texttt{c692814fbfab}); individual Mathlib-bridged \texttt{Cert\_3\_46..50} modules compile in $7.23\text{s}$--$9.05\text{s}$ with $0$ warnings. $^*$Kernel check time ($0.913\text{s}$) for a $700$-bit $(3,27)$ witness via \texttt{decide +kernel} (axioms: \texttt{[propext]}). All $18$ modules and $74/74$ public theorems in \texttt{lean\_pkg/} compile with $0$ warnings under \texttt{leanprover/lean4:v4.36.0} and pass \texttt{Audit.lean}.}
+\end{table}
+
+% ============================================================================
+\section{Conclusion and Open Directions}\label{sec:conclusion}
+% ============================================================================
+
+By combining formally verified algebraic barriers, exact modular obstructions, and specialized SAT/CSP/GPU engines, we have charted the mathematical structure governing mixed van der Waerden numbers $W(3,k)$ across both the $k \in \{27,28\}$ threshold and the new $k \in \{46,\dots,50\}$ frontier. Four concrete open directions emerge directly from our findings:
+\begin{enumerate}[leftmargin=2em]
+  \item \textbf{Formalizing $\SA_3$ and Inductive $\tau_3$ Farkas Duals in \Lean~4.} Translating our exact rational $\SA_3$ UNSAT certificate for $W(3,3)=9$ and inductive $\tau_3(L,k)$ global cardinality duals into pure-kernel \Lean~4 integer-cone certificates would establish the first formally verified convex-relaxation upper bounds for finite $W(3,k)$.
+  \item \textbf{Exhaustive Cube-and-Conquer on Pure $\bmod\,37$ at $N=770$.} Our convex-hull dual analysis (\S\ref{sec:landscape}) identifies $(u=1, s=30)$ ($t^*_{\mathrm{hull}}=2.0077$) as the tightest pure $\bmod\,37$ orbit and $(r=10, r=17)$ as the optimal $d=1$ Hub-Bucket split pair ($1.86\times$--$5.31\times$ faster cubes), providing a concrete target for deciding pure $\bmod\,37$ exhaustively via \texttt{cadical\_pcc\_gac} or \texttt{Engine~H1-v4}.
+  \item \textbf{Escaping the $\bmod\,37$ Saturation Curve for $k \ge 50$.} As Table~\ref{tab:world-records} shows, $N_{\mathrm{valid}}/k^2$ decays linearly from $1.074$ ($k=26$) to $0.737$ ($k=50$) inside the $\bmod\,37$ basin. Discovering finite multi-prime Berlekamp/CRT or higher-modulus constructions that overtake $\bmod\,37$ for $k \ge 50$—echoing the asymptotic torus and product constructions of Cao~\cite{Cao2026} and Campos--Fox--Schildkraut~\cite{CamposFoxSchildkraut2026}—is a compelling challenge.
+  \item \textbf{Advancing $W(3,38)$, $W(3,39)$, and $W(3,45)$.} Both our \texttt{--pinpos} GPU sweeps and a dedicated hybrid GPU$\to$\texttt{Kissat} LNS campaign hit a consistent $\mathrm{best}=1$ floor on $N=1380$ ($k=38$), $N=1419$ ($k=39$), and $N=1650$ ($k=45$) across direct \texttt{PaSSAT}/Roland extensions and fresh optimal $\bmod\,37$ orbits, suggesting that advancing these three records will require wider multi-class SAT-LNS repair or alternative-modulus transitions.
+\end{enumerate}
+
+\section*{Acknowledgments and AI-Assisted Research Disclosure}
+All \Lean~4.36.0 theorem modules, \texttt{VdWBitmaskEngine} certificates, exact rational dual/Farkas verification scripts, C++/CUDA solver sources, and canonical witness files are archived in the accompanying \texttt{OurGoldbachProofs} repository.
+
+\emph{AI-Assisted Research and Formal Verification Disclosure.} This research was conducted using a coordinated multi-agent AI workflow operating under human oversight and strict verification rules. AI agents assisted with literature synthesis, mathematical exploration, C++/CUDA/Python solver engineering, \Lean~4 formalization, and manuscript drafting. All mathematical claims classified as Tier~I are independently verified by the deterministic \Lean~4.36.0 kernel (zero \texttt{sorry}, standard axioms only) and audited by an independent non-author verification pass; all Tier~II results are backed by exact rational arithmetic (\texttt{fractions.Fraction}) or exact SAT/CSP solver proofs; and all Tier~III empirical bounds are explicitly distinguished from proofs.
+
+\bibliographystyle{amsplain}
+\bibliography{references}
+
+\end{document}
